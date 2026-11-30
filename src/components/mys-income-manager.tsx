@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/page-header";
 import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
@@ -418,12 +419,11 @@ export function MysIncomeManager({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("mys_income_title")}</h1>
-        <Button onClick={() => (showForm ? closeForm() : startNew())}>
+      <PageHeader title={t("mys_income_title")} actions={<>
+<Button onClick={() => (showForm ? closeForm() : startNew())}>
           <AddToggleLabel open={showForm} label={t("add_income")} closeLabel={t("close_word")} />
         </Button>
-      </div>
+</>} />
 
       {showForm && (
         <form action={doSave} className="mx-auto flex w-full max-w-2xl flex-col gap-3 rounded-xl border border-fleet-border bg-white p-4">

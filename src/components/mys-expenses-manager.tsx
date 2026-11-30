@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/page-header";
 import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { CloseButton } from "@/components/close-button";
@@ -1278,12 +1279,11 @@ export function MysExpensesManager({
           </button>
         </div>
       )}
-      <div className="flex items-center justify-between">
-        <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("mys_expenses_title")}</h1>
-        <Button onClick={() => (showForm ? closeForm() : startNew())}>
+      <PageHeader title={t("mys_expenses_title")} actions={<>
+<Button onClick={() => (showForm ? closeForm() : startNew())}>
           <AddToggleLabel open={showForm} label={t("add_expense")} closeLabel={t("close_word")} />
         </Button>
-      </div>
+</>} />
 
       <MysRecurringExpensesPanel templates={recurringTemplates} clientNames={clientNames} locale={locale} />
 

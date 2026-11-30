@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/page-header";
 import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useRefreshTransition } from "@/lib/hooks/use-refresh-transition";
@@ -103,12 +104,11 @@ export function MysClientsManager({ clients, locale }: { clients: MysClient[]; l
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("mys_clients_title")}</h1>
-        <Button onClick={() => (showForm ? closeForm() : startNew())}>
+      <PageHeader title={t("mys_clients_title")} actions={<>
+<Button onClick={() => (showForm ? closeForm() : startNew())}>
           <AddToggleLabel open={showForm} label={t("mys_add_client")} closeLabel={t("close_word")} />
         </Button>
-      </div>
+</>} />
 
       {showForm && (
         <div className={FORM_CARD_CLASS}>

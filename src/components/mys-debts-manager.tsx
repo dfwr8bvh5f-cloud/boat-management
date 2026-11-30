@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/page-header";
 import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { CloseButton } from "@/components/close-button";
@@ -1144,14 +1145,13 @@ export function MysDebtsManager({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("mys_outstanding_debts")}</h1>
-        <div className="flex flex-wrap gap-2">
+      <PageHeader title={t("mys_outstanding_debts")} actions={<>
+<div className="flex flex-wrap gap-2">
           <Button onClick={() => setShowAdHocForm((s) => !s)}>
             <AddToggleLabel open={showAdHocForm} label={t("mys_add_ad_hoc_charge")} closeLabel={t("close_word")} />
           </Button>
         </div>
-      </div>
+</>} />
 
       {showAdHocForm && (
         <form action={doCreateAdHoc} className="mx-auto flex w-full max-w-2xl flex-col gap-3 rounded-xl border border-fleet-border bg-white p-4">

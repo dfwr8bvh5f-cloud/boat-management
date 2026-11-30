@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/page-header";
 import { CloseButton } from "@/components/close-button";
 import { useMemo, useState } from "react";
 import { useRefreshTransition } from "@/lib/hooks/use-refresh-transition";
@@ -140,9 +141,8 @@ export function SalariesManager({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("salaries_title")}</h1>
-        <div className="flex items-center gap-1">
+      <PageHeader title={t("salaries_title")} actions={<>
+<div className="flex items-center gap-1">
           <Link
             href={`/mys/salaries?month=${shiftMonth(periodMonth, -1).slice(0, 7)}`}
             aria-label={t("salaries_previous_month")}
@@ -163,7 +163,7 @@ export function SalariesManager({
             <ChevronRight size={16} className="rtl:rotate-180" />
           </Link>
         </div>
-      </div>
+</>} />
 
       <div className="flex flex-col gap-3">
         <Button type="button" size="compact" onClick={() => setShowAddStaff((s) => !s)}>

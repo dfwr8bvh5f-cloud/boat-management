@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/page-header";
 import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Pencil, Search, Trash2 } from "lucide-react";
@@ -148,12 +149,11 @@ export function TechnicianCalendarManager({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("tech_calendar")}</h1>
-        <Button onClick={() => (showForm ? closeForm() : startNew())}>
+      <PageHeader title={t("tech_calendar")} actions={<>
+<Button onClick={() => (showForm ? closeForm() : startNew())}>
           <AddToggleLabel open={showForm} label={t("tech_visit_add_cta")} closeLabel={t("close_word")} />
         </Button>
-      </div>
+</>} />
 
       {showForm && (
         <form

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PageHeader } from "@/components/page-header";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
@@ -109,15 +110,14 @@ export default async function BoatsPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("fleet_title")}</h1>
-        <Link
+      <PageHeader title={t("fleet_title")} actions={<>
+<Link
           href="/boats/new"
           className="flex items-center gap-1.5 rounded-full bg-fleet-navy px-3.5 py-2 text-sm font-semibold text-fleet-paper transition-transform hover:opacity-90 active:scale-[0.97]"
         >
           <Plus size={16} /> {t("add_boat")}
         </Link>
-      </div>
+</>} />
 
       <div className="flex flex-col gap-1.5">
         <div className="text-xs font-bold text-fleet-ink">{t("fleet_overview")}</div>

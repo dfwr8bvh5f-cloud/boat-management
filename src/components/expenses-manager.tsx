@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/page-header";
 import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { forwardRef, useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
@@ -2050,8 +2051,7 @@ export function ExpensesManager({
   return (
     <>
     <div className="flex flex-col gap-4 print:hidden">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("sub_expenses")}</h1>
+      <PageHeader title={t("sub_expenses")} actions={<>
         {canAdd && (
           <div className="flex items-center gap-2">
             {inProgressPlans.length > 0 && (
@@ -2074,7 +2074,7 @@ export function ExpensesManager({
             </Button>
           </div>
         )}
-      </div>
+      </>} />
 
       <RecurringExpensesPanel
         boatId={boatId}
