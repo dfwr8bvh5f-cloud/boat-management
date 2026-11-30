@@ -47,10 +47,23 @@ export default async function MysInvoiceDocumentPage({ params }: { params: Promi
   // document always has at least one row instead of an empty table.
   const items =
     (lines ?? []).length > 0
-      ? (lines ?? []).map((l) => ({ description: l.description, quantity: l.quantity, unitPrice: l.unit_price, amount: l.amount }))
-      : [{ description: invoice.description, quantity: 1, unitPrice: invoice.amount, amount: invoice.amount }];
+      ? (lines ?? []).map((l) => ({
+          description: l.description,
+          quantity: l.quantity,
+          unitPrice: l.unit_price,
+          discountPercent: l.discount_percent ?? 0,
+          amount: l.amount,
+        }))
+      : [{ description: invoice.description, quantity: 1, unitPrice: invoice.amount, discountPercent: 0, amount: invoice.amount }];
+
+  // A line's amount is already its NET figure (after its discount). The extra
+  // Disc. column and the "before discount / customer discount" rows only appear
+  // when at least one line carries a discount.
+  const hasDiscount = items.some((item) => item.discountPercent > 0);
+  const subtotalBeforeDiscount = round2(items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0));
 
   const subtotal = round2(invoice.amount);
+  const discountTotal = round2(subtotalBeforeDiscount - subtotal);
   const taxes = round2(invoice.vat_amount);
   const total = round2(subtotal + taxes);
   const amountPaid = round2((payments ?? []).reduce((s, p) => s + p.amount, 0));
@@ -119,6 +132,7 @@ export default async function MysInvoiceDocumentPage({ params }: { params: Promi
             <col />
             <col className="w-20" />
             <col className="w-24" />
+            {hasDiscount && <col className="w-16" />}
             <col className="w-24" />
           </colgroup>
           <thead>
@@ -126,6 +140,7 @@ export default async function MysInvoiceDocumentPage({ params }: { params: Promi
               <th className="py-2 text-start font-semibold text-fleet-ink">Product or Service</th>
               <th className="px-2 py-2 text-end font-semibold text-fleet-ink">Quantity</th>
               <th className="px-2 py-2 text-end font-semibold text-fleet-ink">Price</th>
+              {hasDiscount && <th className="px-2 py-2 text-end font-semibold text-fleet-ink">Disc.</th>}
               <th className="py-2 text-end font-semibold text-fleet-ink">Line Total</th>
             </tr>
           </thead>
@@ -135,6 +150,7 @@ export default async function MysInvoiceDocumentPage({ params }: { params: Promi
                 <td className="py-2.5 break-words">{item.description}</td>
                 <td className="px-2 py-2.5 text-end tabular-nums">{item.quantity}</td>
                 <td className="px-2 py-2.5 text-end tabular-nums">{money(item.unitPrice)}</td>
+                {hasDiscount && <td className="px-2 py-2.5 text-end tabular-nums">{item.discountPercent > 0 ? `${item.discountPercent}%` : "0%"}</td>}
                 <td className="py-2.5 text-end tabular-nums">{money(item.amount)}</td>
               </tr>
             ))}
@@ -146,6 +162,18 @@ export default async function MysInvoiceDocumentPage({ params }: { params: Promi
             only things that change row to row. */}
         <div className="mt-8 flex justify-end print:break-inside-avoid">
           <div className="w-full max-w-[260px]">
+            {hasDiscount && (
+              <>
+                <div className="flex items-baseline justify-between py-1">
+                  <span>Subtotal before discount</span>
+                  <span className="tabular-nums">{money(subtotalBeforeDiscount)}</span>
+                </div>
+                <div className="flex items-baseline justify-between py-1">
+                  <span>Customer discount</span>
+                  <span className="tabular-nums">-{money(discountTotal)}</span>
+                </div>
+              </>
+            )}
             <div className="flex items-baseline justify-between py-1">
               <span>Subtotal</span>
               <span className="tabular-nums">{money(subtotal)}</span>

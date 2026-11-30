@@ -106,12 +106,17 @@ export async function updateMysManagementFeeTemplateSchedule(
     triggerMonth: number | null;
     // Omit to leave the saved start date alone; null clears it.
     startDate?: string | null;
+    // Omit to leave what the charge is for alone. Charges already created keep
+    // their description; only future ones are named with it.
+    chargeLabel?: string;
   }
 ): Promise<{ error: string } | undefined> {
   await requireManagement();
   const supabase = await createClient();
 
   const { amount, frequency, triggerDay, triggerMonth, startDate } = input;
+  const chargeLabel = input.chargeLabel?.trim();
+  if (input.chargeLabel !== undefined && !chargeLabel) return { error: "Enter what the charge is for" };
   if (!Number.isFinite(amount) || amount < 0) return { error: "Invalid amount" };
   if (startDate != null && !isValidISODate(startDate)) return { error: "Invalid start date" };
   if (frequency !== "monthly" && frequency !== "quarterly" && frequency !== "yearly") return { error: "Invalid frequency" };
@@ -141,10 +146,13 @@ export async function updateMysManagementFeeTemplateSchedule(
   if (frequency === "yearly") update.trigger_month = triggerMonth;
   // Likewise start_date needs 0140; only touched when the caller changed it.
   if (startDate !== undefined) update.start_date = startDate;
+  if (chargeLabel) update.charge_label = chargeLabel;
 
   const { error } = await supabase.from("mys_management_fee_templates").update(update).eq("id", templateId);
   if (error) {
     console.error("updateMysManagementFeeTemplateSchedule failed", templateId, error);
+    // unique (boat_id, charge_label)
+    if (error.code === "23505") return { error: "This boat already has a recurring charge with that name" };
     return { error: error.message };
   }
 

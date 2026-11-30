@@ -11,12 +11,12 @@ import { Modal } from "@/components/modal";
 // still needs its FormData handed off once confirmed) - not just before
 // submitting a <form>, which is all ConfirmSubmitButton itself covers.
 //
-// `destructive` switches the "Yes" button from primary teal to the
-// destructive coral variant - see ConfirmSubmitButton for why. Defaults to
-// false so every existing call site keeps today's teal confirm.
+// Both answers ("No" / "Yes") are the same white secondary button - a Yes/No
+// question gets no red or navy "right answer". `destructive` is still accepted
+// so existing call sites stay valid, but no longer changes the colour.
 export function ConfirmPopup({
   message,
-  destructive = false,
+  destructive: _destructive = false,
   onConfirm,
   onCancel,
   locale,
@@ -40,7 +40,7 @@ export function ConfirmPopup({
           <Button variant="secondary" className="flex-1" onClick={onCancel}>
             {t("no_word")}
           </Button>
-          <Button variant={destructive ? "destructive" : "primary"} className="flex-1" onClick={onConfirm}>
+          <Button variant="secondary" className="flex-1" onClick={onConfirm}>
             {t("yes_word")}
           </Button>
         </div>
