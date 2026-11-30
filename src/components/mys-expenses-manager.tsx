@@ -50,6 +50,7 @@ import {
   MYS_SUBCATEGORIES_BY_CATEGORY,
   getPaymentLabels,
   PAYMENT_METHODS,
+  TRIP_UPCOMING_TEXT_COLOR,
 } from "@/lib/labels";
 import { addMonthsClampedISO, formatDateDisplay, isDateFarFromToday, todayLocalISO } from "@/lib/date-format";
 import { formatAmount, formatCurrency, round2 } from "@/lib/money";
@@ -386,8 +387,14 @@ export function MysExpensesManager({
     planPaymentsByPlanId.set(e.parent_expense_id, [...(planPaymentsByPlanId.get(e.parent_expense_id) ?? []), e]);
   }
   const pendingDrafts = regularExpenses.filter((e) => !isCompleteMysExpense(e));
+  // A future-dated expense is already complete (date + payment method), just not
+  // due yet: shown in its own section like on the boat expenses page, and kept
+  // out of the regular list and its total until its date arrives.
+  const today = todayLocalISO();
+  const futureExpenses = regularExpenses.filter(isCompleteMysExpense).filter((e) => e.expense_date > today);
   const filteredExpenses = regularExpenses.filter(isCompleteMysExpense).filter(
     (e) =>
+      e.expense_date <= today &&
       (payFilter.length === 0 || (e.payment_method != null && payFilter.includes(e.payment_method))) &&
       (catFilter.length === 0 || (e.category != null && catFilter.includes(e.category))) &&
       (subFilter.length === 0 || (e.subcategory != null && subFilter.includes(e.subcategory))) &&
@@ -464,6 +471,43 @@ export function MysExpensesManager({
       e.notes ?? "",
     ]);
     downloadXlsx("mys-expenses.xlsx", header, rows);
+  };
+
+  // One row of the "pending" or "future" section (the regular list below is
+  // virtualized and renders its own rows).
+  const renderSectionRow = (e: MysExpenseWithUrl, isDraft: boolean) => {
+    const flag = reconciliationFlags?.[e.id];
+    if (editingRowId === e.id) return <div key={e.id}>{renderExpenseForm()}</div>;
+    return (
+      <div key={e.id} className="flex items-center gap-1.5">
+        {selectMode && (
+          <input
+            type="checkbox"
+            checked={selectedExpenseIds.has(e.id)}
+            onChange={() => toggleExpenseSelected(e.id)}
+            aria-label={t("select_row_word")}
+            className="h-4 w-4 shrink-0 accent-fleet-teal"
+          />
+        )}
+        <div className="min-w-0 flex-1">
+          <MysExpenseRow
+            isDraft={isDraft}
+            e={e}
+            flag={flag}
+            t={t}
+            categoryLabels={categoryLabels}
+            subcategoryLabels={subcategoryLabels}
+            paymentLabels={paymentLabels}
+            reconciliationFlagLabels={reconciliationFlagLabels}
+            applyingDateId={applyingDateId}
+            applySuggestedDate={applySuggestedDate}
+            startEdit={startEdit}
+            deletingId={deletingId}
+            setPendingDelete={setPendingDelete}
+          />
+        </div>
+      </div>
+    );
   };
 
   const subcategoryOptions = categoryValue ? (MYS_SUBCATEGORIES_BY_CATEGORY[categoryValue] ?? []) : [];
@@ -1498,46 +1542,21 @@ export function MysExpensesManager({
           <div className="flex items-center gap-1.5 text-xs font-bold text-fleet-brass">
             <Clock size={14} /> {t("pending_drafts_title")} ({pendingDrafts.length})
           </div>
-          <div className="flex flex-col gap-2">
-            {pendingDrafts.map((e) => {
-              const flag = reconciliationFlags?.[e.id];
-              if (editingRowId === e.id) return <div key={e.id}>{renderExpenseForm()}</div>;
-              return (
-                <div key={e.id} className="flex items-center gap-1.5">
-                  {selectMode && (
-                    <input
-                      type="checkbox"
-                      checked={selectedExpenseIds.has(e.id)}
-                      onChange={() => toggleExpenseSelected(e.id)}
-                      aria-label={t("select_row_word")}
-                      className="h-4 w-4 shrink-0 accent-fleet-teal"
-                    />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <MysExpenseRow
-                      isDraft
-                      e={e}
-                      flag={flag}
-                      t={t}
-                      categoryLabels={categoryLabels}
-                      subcategoryLabels={subcategoryLabels}
-                      paymentLabels={paymentLabels}
-                      reconciliationFlagLabels={reconciliationFlagLabels}
-                      applyingDateId={applyingDateId}
-                      applySuggestedDate={applySuggestedDate}
-                      startEdit={startEdit}
-                      deletingId={deletingId}
-                      setPendingDelete={setPendingDelete}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <div className="flex flex-col gap-2">{pendingDrafts.map((e) => renderSectionRow(e, true))}</div>
         </div>
       )}
 
-      {filteredExpenses.length > 0 && pendingDrafts.length > 0 && (
+      {futureExpenses.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold" style={{ color: TRIP_UPCOMING_TEXT_COLOR }}>
+            <Clock size={14} /> {t("future_expenses_title")} ({futureExpenses.length})
+          </div>
+          <p className="text-2xs text-fleet-ink">{t("future_expenses_hint")}</p>
+          <div className="flex flex-col gap-2">{futureExpenses.map((e) => renderSectionRow(e, false))}</div>
+        </div>
+      )}
+
+      {filteredExpenses.length > 0 && (pendingDrafts.length > 0 || futureExpenses.length > 0) && (
         <div className="text-xs font-bold text-fleet-ink">{t("completed_expenses_title")}</div>
       )}
 
