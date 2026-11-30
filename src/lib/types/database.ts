@@ -1246,7 +1246,7 @@ export type MysCommissionPayment = {
   created_at: string;
 };
 
-export type MysManagementFeeFrequency = "monthly" | "quarterly";
+export type MysManagementFeeFrequency = "monthly" | "quarterly" | "yearly";
 
 // One row per boat she bills a recurring management fee to - drives the
 // due-today reminder popup on /mys (see src/lib/mys-management-fees.ts for
@@ -1264,11 +1264,14 @@ export type MysManagementFeeTemplate = {
   charge_label: string;
   frequency: MysManagementFeeFrequency;
   // Fixed day-of-month trigger (e.g. MA BELLE's 10th) - null means "the
-  // last calendar day of the month" instead. Ignored entirely when
-  // frequency is 'quarterly' (that always fires on the last day of
-  // Mar/Jun/Sep/Dec regardless of this value).
+  // last calendar day of the month" instead. For 'quarterly' it is the day
+  // of the month before the quarter starts (null = that month's last day,
+  // i.e. Mar/Jun/Sep/Dec 31st/30th); for 'yearly' it goes with trigger_month.
   trigger_day: number | null;
-  // 'YYYY-MM' (monthly) or 'YYYY-Q#' (quarterly) - the most recent period
+  // Month (1-12) a 'yearly' template fires in, together with trigger_day.
+  // Null for monthly/quarterly. See 0139_mys_management_fee_yearly.sql.
+  trigger_month: number | null;
+  // 'YYYY-MM' (monthly), 'YYYY-Q#' (quarterly) or 'YYYY' (yearly) - the most recent period
   // this template's charge was created or explicitly skipped for. Null
   // until the first time it's ever handled.
   last_handled_period: string | null;

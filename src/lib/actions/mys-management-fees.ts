@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireManagement } from "@/lib/auth";
 import { todayLocalISO } from "@/lib/date-format";
-import { currentPeriodFor } from "@/lib/mys-management-fees";
-import type { PaymentMethod } from "@/lib/types/database";
+import { convertHandledPeriod, currentPeriodFor } from "@/lib/mys-management-fees";
+import type { MysManagementFeeTemplate, PaymentMethod } from "@/lib/types/database";
 
 // Every action here re-asserts management itself via requireManagement
 // rather than trusting the page gate alone, same defense-in-depth every
@@ -25,6 +25,58 @@ export async function updateMysManagementFeeTemplateAmount(templateId: string, a
 
   const { error } = await supabase.from("mys_management_fee_templates").update({ amount }).eq("id", templateId);
   if (error) throw new Error(error.message);
+
+  revalidateManagementFees();
+}
+
+// "Edit existing charges" window: changes a recurring charge's amount, how
+// often it bills (monthly / quarterly / yearly) and the day it is billed on
+// (a fixed day of the month, or the end of the month when triggerDay is null;
+// a yearly charge also needs a month). Only FUTURE charges follow it - charges
+// already created are never touched. Switching how often it bills re-expresses
+// last_handled_period in the new frequency (convertHandledPeriod) so the next
+// cycle follows on from the last billed one: nothing already handled is
+// offered again and nothing after it is skipped.
+export async function updateMysManagementFeeTemplateSchedule(
+  templateId: string,
+  input: { amount: number; frequency: "monthly" | "quarterly" | "yearly"; triggerDay: number | null; triggerMonth: number | null }
+): Promise<{ error: string } | undefined> {
+  await requireManagement();
+  const supabase = await createClient();
+
+  const { amount, frequency, triggerDay, triggerMonth } = input;
+  if (!Number.isFinite(amount) || amount < 0) return { error: "Invalid amount" };
+  if (frequency !== "monthly" && frequency !== "quarterly" && frequency !== "yearly") return { error: "Invalid frequency" };
+  if (triggerDay != null && (!Number.isInteger(triggerDay) || triggerDay < 1 || triggerDay > 31)) return { error: "Invalid billing day" };
+  if (frequency === "yearly") {
+    if (triggerDay == null) return { error: "A yearly charge needs a billing day" };
+    if (triggerMonth == null || !Number.isInteger(triggerMonth) || triggerMonth < 1 || triggerMonth > 12) {
+      return { error: "A yearly charge needs a billing month" };
+    }
+  }
+
+  const { data: existing, error: readError } = await supabase
+    .from("mys_management_fee_templates")
+    .select("frequency, last_handled_period")
+    .eq("id", templateId)
+    .single();
+  if (readError || !existing) return { error: "Recurring charge not found" };
+
+  const update: Partial<MysManagementFeeTemplate> = {
+    amount,
+    frequency,
+    trigger_day: triggerDay,
+    last_handled_period: convertHandledPeriod(existing.last_handled_period, existing.frequency, frequency),
+  };
+  // trigger_month only exists once 0139_mys_management_fee_yearly.sql is
+  // applied; leave it out of monthly/quarterly saves so those work without it.
+  if (frequency === "yearly") update.trigger_month = triggerMonth;
+
+  const { error } = await supabase.from("mys_management_fee_templates").update(update).eq("id", templateId);
+  if (error) {
+    console.error("updateMysManagementFeeTemplateSchedule failed", templateId, error);
+    return { error: error.message };
+  }
 
   revalidateManagementFees();
 }

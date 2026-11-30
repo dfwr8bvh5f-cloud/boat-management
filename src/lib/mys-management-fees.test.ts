@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeDueManagementFee, currentPeriodFor } from "@/lib/mys-management-fees";
+import { computeDueManagementFee, convertHandledPeriod, currentPeriodFor } from "@/lib/mys-management-fees";
 import type { MysManagementFeeTemplate } from "@/lib/types/database";
 
 function template(overrides: Partial<MysManagementFeeTemplate> = {}) {
@@ -10,6 +10,7 @@ function template(overrides: Partial<MysManagementFeeTemplate> = {}) {
     charge_label: "Management fees",
     frequency: "monthly" as const,
     trigger_day: null,
+    trigger_month: null,
     last_handled_period: null,
     active: true,
     created_at: "2026-01-01T00:00:00.000Z",
@@ -152,12 +153,10 @@ describe("computeDueManagementFee", () => {
       expect(due?.period).toBe("2027-Q1");
     });
 
-    it("ignores trigger_day", () => {
-      const due = computeDueManagementFee(
-        template({ frequency: "quarterly", created_at: "2026-04-01T00:00:00.000Z", trigger_day: 10 }),
-        new Date(2026, 5, 30) // Jun 30
-      );
-      expect(due?.description).toBe("Management fees Q3 (Jul-Sep)");
+    it("fires on trigger_day of the month before the quarter starts", () => {
+      const t = template({ frequency: "quarterly", created_at: "2026-04-01T00:00:00.000Z", trigger_day: 10 });
+      expect(computeDueManagementFee(t, new Date(2026, 5, 9))).toBeNull(); // Jun 9
+      expect(computeDueManagementFee(t, new Date(2026, 5, 10))?.description).toBe("Management fees Q3 (Jul-Sep)"); // Jun 10
     });
 
     it("advances to the next quarter once the previous one is handled", () => {
@@ -185,5 +184,57 @@ describe("stopped / resumed templates", () => {
     // Handled up to current period 2026-11 -> next is December, whose trigger is Nov 27 (4 days before Nov 30)
     const due = computeDueManagementFee(template({ last_handled_period: currentPeriodFor("monthly", today) }), today);
     expect(due?.period).toBe("2026-12");
+  });
+});
+
+describe("monthly trigger_day never overflows into the next month", () => {
+  it("day 31 in a 30-day month fires on that month's last day", () => {
+    const t = template({ trigger_day: 31, last_handled_period: "2026-11" }); // bills December, triggers in November (30 days)
+    expect(computeDueManagementFee(t, new Date(2026, 10, 29))).toBeNull(); // Nov 29
+    expect(computeDueManagementFee(t, new Date(2026, 10, 30))?.period).toBe("2026-12"); // Nov 30
+  });
+});
+
+describe("yearly", () => {
+  const yearly = (o: Partial<MysManagementFeeTemplate> = {}) =>
+    template({ frequency: "yearly", trigger_month: 3, trigger_day: 10, last_handled_period: "2026", ...o });
+
+  it("fires on its month and day of the next year, naming the year", () => {
+    expect(computeDueManagementFee(yearly(), new Date(2027, 2, 9))).toBeNull(); // Mar 9
+    const due = computeDueManagementFee(yearly(), new Date(2027, 2, 10)); // Mar 10
+    expect(due?.period).toBe("2027");
+    expect(due?.description).toBe("Management fees 2027");
+  });
+
+  it("stays due after its date until handled", () => {
+    expect(computeDueManagementFee(yearly(), new Date(2027, 8, 1))?.period).toBe("2027");
+  });
+
+  it("never handled: starts with the creation year if its date is still ahead, else the next year", () => {
+    const ahead = yearly({ last_handled_period: null, created_at: "2026-01-15T00:00:00.000Z" });
+    expect(computeDueManagementFee(ahead, new Date(2026, 2, 10))?.period).toBe("2026");
+    const passed = yearly({ last_handled_period: null, created_at: "2026-06-15T00:00:00.000Z" });
+    expect(computeDueManagementFee(passed, new Date(2026, 11, 31))).toBeNull();
+    expect(computeDueManagementFee(passed, new Date(2027, 2, 10))?.period).toBe("2027");
+  });
+
+  it("currentPeriodFor names the year", () => {
+    expect(currentPeriodFor("yearly", new Date(2026, 10, 27))).toBe("2026");
+  });
+});
+
+describe("convertHandledPeriod (frequency edited)", () => {
+  it("keeps the next cycle right after the last handled one", () => {
+    expect(convertHandledPeriod("2026-12", "monthly", "quarterly")).toBe("2026-Q4");
+    expect(convertHandledPeriod("2026-12", "monthly", "yearly")).toBe("2026");
+    expect(convertHandledPeriod("2026-Q4", "quarterly", "monthly")).toBe("2026-12");
+    expect(convertHandledPeriod("2026-Q2", "quarterly", "monthly")).toBe("2026-06");
+    expect(convertHandledPeriod("2026", "yearly", "monthly")).toBe("2026-12");
+    expect(convertHandledPeriod("2026", "yearly", "quarterly")).toBe("2026-Q4");
+  });
+
+  it("leaves an unchanged frequency or a never-handled template alone", () => {
+    expect(convertHandledPeriod("2026-11", "monthly", "monthly")).toBe("2026-11");
+    expect(convertHandledPeriod(null, "monthly", "yearly")).toBeNull();
   });
 });

@@ -11,7 +11,8 @@ import { invoicesWithDirectDebts } from "@/lib/mys-invoice-debt-link";
 import { adHocRemaining, chargeRemaining, commissionRemaining, excludeSupplierReceipts, invoiceRemaining, isExcludedLegacySamaraCharge } from "@/lib/mys-debts";
 import type { MysInvoiceLine, MysInvoicePayment, MysDebtSettlement, MysCommissionPayment } from "@/lib/types/database";
 
-export default async function MysDebtsPage() {
+export default async function MysDebtsPage({ searchParams }: { searchParams: Promise<{ add?: string }> }) {
+  const { add } = await searchParams;
   const profile = await requireProfile();
   if (profile.role !== "management") redirect("/");
 
@@ -368,6 +369,7 @@ export default async function MysDebtsPage() {
     <div className="flex flex-col gap-3">
       <MysBackLink locale={locale} />
       <MysDebtsManager
+        openAddCharge={add === "1"}
         boats={boats ?? []}
         charges={chargesWithBoat}
         adHocCharges={adHocChargesWithBalance}
