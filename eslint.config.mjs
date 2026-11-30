@@ -14,6 +14,26 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // Keeps the shared Button uniform: use its variant/size/tone props, not
+    // !important overrides of its colour or size, and don't hand-roll a
+    // filled brand-coloured <button> (use <Button> or <Chip>). Warnings, so
+    // the few existing intentional exceptions don't block a build.
+    files: ["src/**/*.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "warn",
+        {
+          selector: "JSXOpeningElement[name.name='Button'] > JSXAttribute[name.name='className'] > Literal[value=/(^|\\s)!(bg|h|w)-/]",
+          message: "Don't override a Button's colour or size with !important classes - use its variant, size and tone props.",
+        },
+        {
+          selector: "JSXOpeningElement[name.name='button'] > JSXAttribute[name.name='className'] > Literal[value=/bg-fleet-(teal|navy)( |\"|$)/]",
+          message: "Use <Button> (or <Chip> for a selection toggle) instead of a hand-styled filled <button>.",
+        },
+      ],
+    },
+  },
+  {
     // e2e/ contains Playwright test code, not React - Playwright's own
     // fixture API uses a parameter literally named `use`, which the
     // react-hooks lint rule otherwise mistakes for the React hook of the

@@ -931,11 +931,11 @@ export function BankReconciliationManager({
                         {l.match.mismatch !== "split" && (
                           <Button
                             iconOnly
+                            variant={isRoutineMismatch ? "warning" : "destructive"}
                             disabled={busyLineId === `preview-${i}`}
                             onClick={() => acceptScanCorrection(i)}
                             title={t(l.match.mismatch === "date" ? "recon_accept_date_change" : "bank_stmt_adopt_existing_word")}
                             aria-label={t(l.match.mismatch === "date" ? "recon_accept_date_change" : "bank_stmt_adopt_existing_word")}
-                            className={isRoutineMismatch ? "!bg-fleet-brass" : "!bg-fleet-coral"}
                           >
                             <ArrowLeftRight size={14} />
                           </Button>
