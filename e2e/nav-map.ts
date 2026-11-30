@@ -29,6 +29,7 @@ export const FLEET_WIDE_ROUTES = [
   "/mys/expenses",
   "/mys/income",
   "/mys/invoices",
+  "/mys/recurring-charges",
   "/mys/salaries",
 ] as const;
 
