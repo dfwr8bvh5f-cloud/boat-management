@@ -16,13 +16,12 @@ import { Modal } from "@/components/modal";
 // The confirmation itself is an in-app popup rather than the browser's
 // native window.confirm() dialog, matching the rest of the app's UI.
 //
-// `destructive` switches the popup's "Yes" button from the primary teal to
-// the destructive coral variant - pass it for anything permanent/
-// irreversible (delete, archive, cancel a booking). Defaults to false so
-// every existing call site keeps today's teal confirm unless it opts in.
+// Both answers in the popup ("No" / "Yes") are the same white secondary
+// button. `destructive` is still accepted so existing call sites stay valid,
+// but no longer changes the colour.
 export function ConfirmSubmitButton({
   confirmMessage,
-  destructive = false,
+  destructive: _destructive = false,
   className,
   children,
   ariaLabel,
@@ -80,7 +79,7 @@ export function ConfirmSubmitButton({
                 {t("no_word")}
               </Button>
               <Button
-                variant={destructive ? "destructive" : "primary"}
+                variant="secondary"
                 className="flex-1"
                 onClick={() => {
                   setShowConfirm(false);

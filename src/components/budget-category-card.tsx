@@ -61,7 +61,7 @@ function SubcategoryRow({
         )}
         <div className="flex items-center gap-2">
           <Button
-            variant="destructive"
+            variant="secondary"
             size="compact"
             loading={deleting}
             onClick={async () => {

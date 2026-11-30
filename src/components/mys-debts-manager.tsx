@@ -2478,7 +2478,7 @@ export function MysDebtsManager({
               </Button>
               <Button
                 type="button"
-                variant="destructive"
+                variant="secondary"
                 className="w-full"
                 disabled={voiding}
                 loading={voiding}
@@ -2531,7 +2531,7 @@ export function MysDebtsManager({
               <Button type="button" variant="secondary" className="flex-1" disabled={deleteSettleSaving} onClick={() => setPendingDeleteSettlement(null)}>
                 {t("no_word")}
               </Button>
-              <Button type="button" variant="destructive" className="flex-1" disabled={deleteSettleSaving} loading={deleteSettleSaving} onClick={doDeleteSettlement}>
+              <Button type="button" variant="secondary" className="flex-1" disabled={deleteSettleSaving} loading={deleteSettleSaving} onClick={doDeleteSettlement}>
                 {t("yes_word")}
               </Button>
             </div>
