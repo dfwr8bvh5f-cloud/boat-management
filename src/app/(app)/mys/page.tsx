@@ -27,6 +27,7 @@ export default async function MysDashboardPage() {
     { data: incomeThisYear },
     openDebts,
     { data: feeTemplates },
+    { data: allBoats },
   ] = await Promise.all([
     supabase
       .from("mys_expenses")
@@ -46,6 +47,8 @@ export default async function MysDashboardPage() {
     // locally below) - batched into this same round-trip instead of
     // running as its own sequential await afterwards.
     supabase.from("mys_management_fee_templates").select("*").order("created_at"),
+    // For the Add new window's boat picker.
+    supabase.from("boats").select("id, name").order("name"),
   ]);
 
   const sum = (rows: { amount: number }[] | null) => (rows ?? []).reduce((s, r) => s + r.amount, 0);
@@ -132,6 +135,9 @@ export default async function MysDashboardPage() {
       <MysManagementFeeTemplatesButton
         templates={(feeTemplates ?? []).map((tpl) => ({
           id: tpl.id,
+          boat_id: tpl.boat_id,
+          last_handled_period: tpl.last_handled_period,
+          created_at: tpl.created_at,
           amount: tpl.amount,
           charge_label: tpl.charge_label,
           frequency: tpl.frequency,
@@ -142,7 +148,11 @@ export default async function MysDashboardPage() {
         }))}
         locale={locale}
       />
-      <MysAddNewMenu locale={locale} />
+      <MysAddNewMenu
+        locale={locale}
+        boats={allBoats ?? []}
+        chargeLabels={[...new Set((feeTemplates ?? []).map((tpl) => tpl.charge_label))]}
+      />
     </>
   );
 

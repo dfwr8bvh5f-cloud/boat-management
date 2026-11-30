@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeDueManagementFee, convertHandledPeriod, currentPeriodFor } from "@/lib/mys-management-fees";
+import { computeDueManagementFee, convertHandledPeriod, currentPeriodFor, handledPeriodBeforeStart, nextManagementFee } from "@/lib/mys-management-fees";
 import type { MysManagementFeeTemplate } from "@/lib/types/database";
 
 function template(overrides: Partial<MysManagementFeeTemplate> = {}) {
@@ -236,5 +236,37 @@ describe("convertHandledPeriod (frequency edited)", () => {
   it("leaves an unchanged frequency or a never-handled template alone", () => {
     expect(convertHandledPeriod("2026-11", "monthly", "monthly")).toBe("2026-11");
     expect(convertHandledPeriod(null, "monthly", "yearly")).toBeNull();
+  });
+});
+
+describe("handledPeriodBeforeStart (start date of a new recurring charge)", () => {
+  const first = (t: Partial<MysManagementFeeTemplate>, start: Date) => {
+    const tpl = template({ ...t, last_handled_period: handledPeriodBeforeStart(template(t), start), created_at: "2020-01-01T00:00:00.000Z" });
+    return nextManagementFee(tpl).period;
+  };
+
+  it("monthly: the first charge is the month containing the start date", () => {
+    expect(first({ frequency: "monthly" }, new Date(2027, 0, 15))).toBe("2027-01");
+    expect(first({ frequency: "monthly" }, new Date(2026, 11, 1))).toBe("2026-12");
+  });
+
+  it("quarterly: the first charge is the quarter containing the start date", () => {
+    expect(first({ frequency: "quarterly" }, new Date(2027, 0, 1))).toBe("2027-Q1");
+    expect(first({ frequency: "quarterly" }, new Date(2026, 4, 20))).toBe("2026-Q2");
+  });
+
+  it("yearly: the start year, or the next when its billing date this year has passed", () => {
+    const y = { frequency: "yearly" as const, trigger_month: 3, trigger_day: 10 };
+    expect(first(y, new Date(2027, 0, 1))).toBe("2027");
+    expect(first(y, new Date(2027, 5, 1))).toBe("2028");
+  });
+});
+
+describe("nextManagementFee", () => {
+  it("gives the due date and description without looking at today", () => {
+    const next = nextManagementFee(template({ last_handled_period: "2026-11" }));
+    expect(next.period).toBe("2026-12");
+    expect(next.description).toBe("Management fees December");
+    expect(next.dueDate).toEqual(new Date(2026, 10, 26));
   });
 });

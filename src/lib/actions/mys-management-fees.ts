@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireManagement } from "@/lib/auth";
 import { todayLocalISO } from "@/lib/date-format";
-import { convertHandledPeriod, currentPeriodFor } from "@/lib/mys-management-fees";
+import { convertHandledPeriod, currentPeriodFor, handledPeriodBeforeStart } from "@/lib/mys-management-fees";
 import type { MysManagementFeeTemplate, PaymentMethod } from "@/lib/types/database";
 
 // Every action here re-asserts management itself via requireManagement
@@ -25,6 +25,60 @@ export async function updateMysManagementFeeTemplateAmount(templateId: string, a
 
   const { error } = await supabase.from("mys_management_fee_templates").update({ amount }).eq("id", templateId);
   if (error) throw new Error(error.message);
+
+  revalidateManagementFees();
+}
+
+// "Add new" on the MYS dashboard: a new recurring charge for a fleet boat.
+// startDate is the first day it bills for - the first charge produced covers
+// the period containing it (see handledPeriodBeforeStart); nothing earlier is
+// ever offered. A boat can have one recurring charge per label (the table's
+// unique (boat_id, charge_label)).
+export async function createMysManagementFeeTemplate(input: {
+  boatId: string;
+  chargeLabel: string;
+  amount: number;
+  frequency: "monthly" | "quarterly" | "yearly";
+  triggerDay: number | null;
+  triggerMonth: number | null;
+  startDate: string;
+}): Promise<{ error: string } | undefined> {
+  const profile = await requireManagement();
+  const supabase = await createClient();
+
+  const { boatId, amount, frequency, triggerDay, triggerMonth, startDate } = input;
+  const chargeLabel = input.chargeLabel.trim();
+  if (!boatId) return { error: "Choose a boat" };
+  if (!chargeLabel) return { error: "Enter what the charge is for" };
+  if (!Number.isFinite(amount) || amount < 0) return { error: "Invalid amount" };
+  if (frequency !== "monthly" && frequency !== "quarterly" && frequency !== "yearly") return { error: "Invalid frequency" };
+  if (triggerDay != null && (!Number.isInteger(triggerDay) || triggerDay < 1 || triggerDay > 31)) return { error: "Invalid billing day" };
+  if (frequency === "yearly") {
+    if (triggerDay == null) return { error: "A yearly charge needs a billing day" };
+    if (triggerMonth == null || !Number.isInteger(triggerMonth) || triggerMonth < 1 || triggerMonth > 12) {
+      return { error: "A yearly charge needs a billing month" };
+    }
+  }
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? new Date(`${startDate}T00:00:00`) : null;
+  if (!start || Number.isNaN(start.getTime())) return { error: "Enter a start date" };
+
+  const { error } = await supabase.from("mys_management_fee_templates").insert({
+    boat_id: boatId,
+    charge_label: chargeLabel,
+    amount,
+    frequency,
+    trigger_day: triggerDay,
+    trigger_month: frequency === "yearly" ? triggerMonth : null,
+    last_handled_period: handledPeriodBeforeStart({ frequency, trigger_day: triggerDay, trigger_month: triggerMonth }, start),
+    active: true,
+    created_by: profile.id,
+  });
+  if (error) {
+    console.error("createMysManagementFeeTemplate failed", input, error);
+    // unique (boat_id, charge_label)
+    if (error.code === "23505") return { error: "This boat already has a recurring charge with that name" };
+    return { error: error.message };
+  }
 
   revalidateManagementFees();
 }
