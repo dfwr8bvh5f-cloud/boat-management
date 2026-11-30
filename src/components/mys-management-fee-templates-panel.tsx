@@ -13,10 +13,13 @@ import { translate } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/dictionaries";
 import type { MysManagementFeeTemplate } from "@/lib/types/database";
 import { INPUT_CLASS_COMPACT } from "@/lib/ui-classes";
+import { feeScheduleOptions } from "@/lib/mys-fee-schedule-options";
+import { nextManagementFee } from "@/lib/mys-management-fees";
+import { formatDateDisplay, localDateToISO } from "@/lib/date-format";
 
 export type FeeTemplateRow = Pick<
   MysManagementFeeTemplate,
-  "id" | "amount" | "charge_label" | "frequency" | "trigger_day" | "trigger_month" | "active"
+  "id" | "boat_id" | "amount" | "charge_label" | "frequency" | "trigger_day" | "trigger_month" | "last_handled_period" | "created_at" | "active"
 > & {
   boatName: string;
 };
@@ -90,20 +93,14 @@ export function MysManagementFeeTemplatesButton({ templates, locale }: { templat
       });
     });
 
-  const frequencyOptions = [
-    { value: "monthly", label: t("recurring_frequency_monthly") },
-    { value: "quarterly", label: t("recurring_frequency_quarterly") },
-    { value: "yearly", label: t("recurring_frequency_yearly") },
-  ];
-  const dayOptions = (withEndOfMonth: boolean) => [
-    ...(withEndOfMonth ? [{ value: "", label: t("mys_fee_template_end_of_month") }] : []),
-    ...Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
-  ];
-  const monthFormatter = new Intl.DateTimeFormat(locale === "he" ? "he-IL" : locale === "el" ? "el-GR" : "en-GB", { month: "long" });
-  const monthOptions = Array.from({ length: 12 }, (_, i) => ({
-    value: String(i + 1),
-    label: monthFormatter.format(new Date(2026, i, 1)),
-  }));
+  const { frequencyOptions, dayOptions, monthOptions } = feeScheduleOptions(locale);
+  // The upcoming charge of the saved schedule: what it will be called and the
+  // date it is due (the date its reminder appears on the dashboard).
+  const nextChargeText = (tpl: FeeTemplateRow) => {
+    const next = nextManagementFee(tpl);
+    const due = formatDateDisplay(localDateToISO(next.dueDate.getFullYear(), next.dueDate.getMonth(), next.dueDate.getDate()));
+    return t("mys_fee_template_next_charge", { description: next.description, date: due });
+  };
 
   return (
     <>
@@ -145,6 +142,7 @@ export function MysManagementFeeTemplatesButton({ templates, locale }: { templat
                         {tpl.charge_label}
                         {!tpl.active && ` · ${t("mys_fee_template_stopped")}`}
                       </div>
+                      {tpl.active && <div className="truncate text-xs text-fleet-ink">{nextChargeText(tpl)}</div>}
                     </div>
                     <div className="flex flex-wrap items-end gap-2">
                       <div className="flex flex-col gap-0.5">

@@ -172,40 +172,28 @@ function firstCandidatePeriod(
 // runs - until she explicitly confirms or skips it (which advances
 // last_handled_period to it). A period is never silently skipped just
 // because she didn't happen to open the app on its exact trigger day.
-export function computeDueManagementFee(template: FeeTemplateInput, today: Date): DueManagementFee | null {
-  if (!template.active) return null;
-
+// The next charge a template will produce: which period it bills, the date it
+// becomes due (when its reminder appears), and the description it will carry.
+// Never looks at "today" - the same answer whether or not it is due yet - so
+// the "current and upcoming charges" list can show it ahead of time. Stopped
+// templates still answer (callers decide what to show for them).
+export function nextManagementFee(template: FeeTemplateInput): { period: string; dueDate: Date; description: string } {
   const period = firstCandidatePeriod(template);
 
   if (template.frequency === "yearly") {
-    if (today < yearlyTriggerDateFor(period, template)) return null;
-    return {
-      templateId: template.id,
-      boatId: template.boat_id,
-      amount: template.amount,
-      description: `${template.charge_label} ${period}`,
-      period,
-    };
+    return { period, dueDate: yearlyTriggerDateFor(period, template), description: `${template.charge_label} ${period}` };
   }
 
   if (template.frequency === "quarterly") {
-    const triggerDate = quarterlyTriggerDateFor(period, template);
-    if (today < triggerDate) return null;
-    const [, qNumStr] = period.split("-Q");
-    const qNum = Number(qNumStr);
+    const qNum = Number(period.split("-Q")[1]);
     const qStartMonthIndex0 = (qNum - 1) * 3;
-    const qEndMonthIndex0 = qStartMonthIndex0 + 2;
     return {
-      templateId: template.id,
-      boatId: template.boat_id,
-      amount: template.amount,
-      description: `${template.charge_label} Q${qNum} (${MONTH_SHORT[qStartMonthIndex0]}-${MONTH_SHORT[qEndMonthIndex0]})`,
       period,
+      dueDate: quarterlyTriggerDateFor(period, template),
+      description: `${template.charge_label} Q${qNum} (${MONTH_SHORT[qStartMonthIndex0]}-${MONTH_SHORT[qStartMonthIndex0 + 2]})`,
     };
   }
 
-  const triggerDate = monthlyTriggerDateFor(period, template);
-  if (today < triggerDate) return null;
   const [yearStr, targetMonthStr] = period.split("-");
   const targetMonthIndex0 = Number(targetMonthStr) - 1;
   // Storage fees bill in arrears (for the month that's just ending), unlike
@@ -216,10 +204,45 @@ export function computeDueManagementFee(template: FeeTemplateInput, today: Date)
   const displayMonthIndex0 =
     template.charge_label === "Storage fees" ? new Date(Number(yearStr), targetMonthIndex0 - 1, 1).getMonth() : targetMonthIndex0;
   return {
+    period,
+    dueDate: monthlyTriggerDateFor(period, template),
+    description: `${template.charge_label} ${MONTH_NAMES[displayMonthIndex0]}`,
+  };
+}
+
+export function computeDueManagementFee(template: FeeTemplateInput, today: Date): DueManagementFee | null {
+  if (!template.active) return null;
+  const next = nextManagementFee(template);
+  if (today < next.dueDate) return null;
+  return {
     templateId: template.id,
     boatId: template.boat_id,
     amount: template.amount,
-    description: `${template.charge_label} ${MONTH_NAMES[displayMonthIndex0]}`,
-    period,
+    description: next.description,
+    period: next.period,
   };
+}
+
+// For a new recurring charge with a chosen start date: the last_handled_period
+// to store so that the FIRST charge it produces is the one for the period that
+// contains the start date (a start date on 15 Jan bills January; a yearly
+// charge bills the start date's year, or the next one if its billing date in
+// that year has already gone by). Billing is ahead, so that first charge is
+// due before the period begins - possibly immediately, when the start date is
+// near. Never offers an earlier period.
+export function handledPeriodBeforeStart(
+  template: Pick<FeeTemplateInput, "frequency" | "trigger_day" | "trigger_month">,
+  startDate: Date
+): string {
+  if (template.frequency === "yearly") {
+    const year = startDate.getFullYear();
+    const first = yearlyTriggerDateFor(String(year), template) >= startDate ? year : year + 1;
+    return String(first - 1);
+  }
+  if (template.frequency === "quarterly") {
+    const [y, q] = quarterPeriodOf(startDate).split("-Q").map(Number);
+    return q === 1 ? `${y - 1}-Q4` : `${y}-Q${q - 1}`;
+  }
+  const [y, m] = monthPeriodOf(startDate).split("-").map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
 }
