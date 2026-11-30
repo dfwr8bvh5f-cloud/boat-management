@@ -828,16 +828,18 @@ export function MysInvoicesManager({
             </button>
           </div>
 
-          <div className="flex flex-col gap-0.5 rounded-lg bg-fleet-paper px-3 py-2 text-xs">
-            <div className="flex justify-between">
-              <span className="text-fleet-ink">{t("mys_invoice_subtotal_label")}</span>
-              <span dir="ltr">{formatCurrency(newLinesSubtotal)}</span>
+          <div className="flex flex-col gap-2 text-xs">
+            <div className="flex flex-col gap-0.5 rounded-lg bg-fleet-paper px-3 py-2">
+              <div className="flex justify-between">
+                <span className="text-fleet-ink">{t("mys_invoice_subtotal_label")}</span>
+                <span dir="ltr">{formatCurrency(newLinesSubtotal)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-fleet-ink">{t("mys_vat_amount_label")}</span>
+                <span dir="ltr">{formatCurrency(newLinesVat)}</span>
+              </div>
             </div>
-            <div className="flex justify-between">
-              <span className="text-fleet-ink">{t("mys_vat_amount_label")}</span>
-              <span dir="ltr">{formatCurrency(newLinesVat)}</span>
-            </div>
-            <div className="flex justify-between text-sm font-bold text-fleet-navy">
+            <div className="flex justify-between rounded-lg bg-fleet-paper px-3 py-2 text-sm font-bold text-fleet-navy">
               <span>{t("total")}</span>
               <span dir="ltr">{formatCurrency(newLinesTotal)}</span>
             </div>
@@ -1157,16 +1159,18 @@ export function MysInvoicesManager({
                         <button type="button" onClick={addEditLine} className="self-start text-xs font-medium text-fleet-brass hover:underline">
                           + {t("mys_add_line_item_cta")}
                         </button>
-                        <div className="flex flex-col gap-0.5 rounded-lg bg-fleet-paper px-3 py-2 text-xs">
-                          <div className="flex justify-between">
-                            <span className="text-fleet-ink">{t("mys_invoice_subtotal_label")}</span>
-                            <span dir="ltr">{formatCurrency(editLinesSubtotal)}</span>
+                        <div className="flex flex-col gap-2 text-xs">
+                          <div className="flex flex-col gap-0.5 rounded-lg bg-fleet-paper px-3 py-2">
+                            <div className="flex justify-between">
+                              <span className="text-fleet-ink">{t("mys_invoice_subtotal_label")}</span>
+                              <span dir="ltr">{formatCurrency(editLinesSubtotal)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-fleet-ink">{t("mys_vat_amount_label")}</span>
+                              <span dir="ltr">{formatCurrency(editLinesVat)}</span>
+                            </div>
                           </div>
-                          <div className="flex justify-between">
-                            <span className="text-fleet-ink">{t("mys_vat_amount_label")}</span>
-                            <span dir="ltr">{formatCurrency(editLinesVat)}</span>
-                          </div>
-                          <div className="flex justify-between text-sm font-bold text-fleet-navy">
+                          <div className="flex justify-between rounded-lg bg-fleet-paper px-3 py-2 text-sm font-bold text-fleet-navy">
                             <span>{t("total")}</span>
                             <span dir="ltr">{formatCurrency(editLinesTotal)}</span>
                           </div>
