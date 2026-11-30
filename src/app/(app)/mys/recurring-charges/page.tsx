@@ -33,6 +33,7 @@ export default async function MysRecurringChargesPage() {
           frequency: tpl.frequency,
           trigger_day: tpl.trigger_day,
           trigger_month: tpl.trigger_month ?? null,
+          start_date: tpl.start_date ?? null,
           last_handled_period: tpl.last_handled_period,
           created_at: tpl.created_at,
           active: tpl.active,

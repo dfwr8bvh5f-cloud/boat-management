@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeDueManagementFee, convertHandledPeriod, currentPeriodFor, handledPeriodBeforeStart, nextManagementFee } from "@/lib/mys-management-fees";
+import { computeDueManagementFee, convertHandledPeriod, currentPeriodFor, nextManagementFee } from "@/lib/mys-management-fees";
 import type { MysManagementFeeTemplate } from "@/lib/types/database";
 
 function template(overrides: Partial<MysManagementFeeTemplate> = {}) {
@@ -11,6 +11,7 @@ function template(overrides: Partial<MysManagementFeeTemplate> = {}) {
     frequency: "monthly" as const,
     trigger_day: null,
     trigger_month: null,
+    start_date: null,
     last_handled_period: null,
     active: true,
     created_at: "2026-01-01T00:00:00.000Z",
@@ -239,26 +240,36 @@ describe("convertHandledPeriod (frequency edited)", () => {
   });
 });
 
-describe("handledPeriodBeforeStart (start date of a new recurring charge)", () => {
-  const first = (t: Partial<MysManagementFeeTemplate>, start: Date) => {
-    const tpl = template({ ...t, last_handled_period: handledPeriodBeforeStart(template(t), start), created_at: "2020-01-01T00:00:00.000Z" });
-    return nextManagementFee(tpl).period;
-  };
+describe("start_date (earliest date a charge can be scheduled)", () => {
+  const withStart = (start_date: string | null, o: Partial<MysManagementFeeTemplate> = {}) =>
+    template({ last_handled_period: "2026-11", start_date, ...o }); // would normally bill 2026-12, due Nov 26
 
-  it("monthly: the first charge is the month containing the start date", () => {
-    expect(first({ frequency: "monthly" }, new Date(2027, 0, 15))).toBe("2027-01");
-    expect(first({ frequency: "monthly" }, new Date(2026, 11, 1))).toBe("2026-12");
+  it("no start date: the schedule is unchanged", () => {
+    expect(nextManagementFee(withStart(null)).period).toBe("2026-12");
   });
 
-  it("quarterly: the first charge is the quarter containing the start date", () => {
-    expect(first({ frequency: "quarterly" }, new Date(2027, 0, 1))).toBe("2027-Q1");
-    expect(first({ frequency: "quarterly" }, new Date(2026, 4, 20))).toBe("2026-Q2");
+  it("a start date on or before the due date changes nothing", () => {
+    expect(nextManagementFee(withStart("2026-11-26")).period).toBe("2026-12");
+    expect(nextManagementFee(withStart("2020-01-01")).period).toBe("2026-12");
   });
 
-  it("yearly: the start year, or the next when its billing date this year has passed", () => {
-    const y = { frequency: "yearly" as const, trigger_month: 3, trigger_day: 10 };
-    expect(first(y, new Date(2027, 0, 1))).toBe("2027");
-    expect(first(y, new Date(2027, 5, 1))).toBe("2028");
+  it("skips every period whose due date falls before the start date", () => {
+    // 2026-12 is due Nov 26, 2027-01 due Dec 27: the first due on/after Dec 1 is January's
+    expect(nextManagementFee(withStart("2026-12-01")).period).toBe("2027-01");
+    expect(computeDueManagementFee(withStart("2026-12-01"), new Date(2026, 11, 26))).toBeNull();
+    expect(computeDueManagementFee(withStart("2026-12-01"), new Date(2026, 11, 27))?.period).toBe("2027-01");
+  });
+
+  it("uses the rule's own frequency and billing day for the actual date", () => {
+    const q = nextManagementFee(withStart("2027-02-01", { frequency: "quarterly", last_handled_period: "2026-Q4", trigger_day: 15 }));
+    expect(q.period).toBe("2027-Q2"); // Q1's date (Dec 15) is before the start; Q2's is Mar 15
+    expect(q.dueDate).toEqual(new Date(2027, 2, 15));
+    const y = nextManagementFee(withStart("2027-04-01", { frequency: "yearly", trigger_month: 3, trigger_day: 10, last_handled_period: "2026" }));
+    expect(y.period).toBe("2028"); // 2027's date (Mar 10) is before the start
+  });
+
+  it("never moves a rule back before what was already handled", () => {
+    expect(nextManagementFee(withStart("2020-01-01", { last_handled_period: "2026-12" })).period).toBe("2027-01");
   });
 });
 

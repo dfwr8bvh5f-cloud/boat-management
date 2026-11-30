@@ -60,7 +60,7 @@ export function MysNewRecurringChargeForm({
 
   const amountNum = Number(amount);
   const yearlyIncomplete = frequency === "yearly" && (day === "" || month === "");
-  const canSave = boatId !== "" && label.trim() !== "" && amount.trim() !== "" && Number.isFinite(amountNum) && amountNum >= 0 && startDate !== "" && !yearlyIncomplete;
+  const canSave = boatId !== "" && label.trim() !== "" && amount.trim() !== "" && Number.isFinite(amountNum) && amountNum >= 0 && !yearlyIncomplete;
 
   const save = async () => {
     setError(null);
@@ -73,7 +73,7 @@ export function MysNewRecurringChargeForm({
         frequency,
         triggerDay: day === "" ? null : Number(day),
         triggerMonth: frequency === "yearly" ? Number(month) : null,
-        startDate,
+        startDate: startDate || null,
       });
       if (result?.error) {
         setError(result.error);
@@ -146,12 +146,13 @@ export function MysNewRecurringChargeForm({
             value={frequency}
             onChange={(v) => setFrequency(v as typeof frequency)}
             options={frequencyOptions}
+                  ordered
             className={INPUT_CLASS_COMPACT}
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-xs text-fleet-ink">{t("mys_fee_start_date")} *</label>
-          <DateInput value={startDate} onChange={setStartDate} locale={locale} className={INPUT_CLASS_COMPACT} />
+          <label className="text-xs text-fleet-ink">{t("mys_fee_start_date")}</label>
+          <DateInput value={startDate} onChange={setStartDate} locale={locale} className={INPUT_CLASS_COMPACT} allowClear />
         </div>
       </div>
       <p className="-mt-1 text-2xs text-fleet-ink">{t("mys_fee_start_hint")}</p>
@@ -164,6 +165,7 @@ export function MysNewRecurringChargeForm({
               value={month}
               onChange={setMonth}
               options={monthOptions}
+                    ordered
               placeholder={t("mys_fee_template_billing_month")}
               emphasizeEmpty
               className={INPUT_CLASS_COMPACT}
@@ -176,6 +178,7 @@ export function MysNewRecurringChargeForm({
             value={day}
             onChange={setDay}
             options={dayOptions(frequency !== "yearly")}
+            ordered
             placeholder={t("mys_fee_template_billing_day")}
             emphasizeEmpty={frequency === "yearly"}
             className={INPUT_CLASS_COMPACT}

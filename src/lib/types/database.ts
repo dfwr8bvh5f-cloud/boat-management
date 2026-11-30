@@ -1271,6 +1271,9 @@ export type MysManagementFeeTemplate = {
   // Month (1-12) a 'yearly' template fires in, together with trigger_day.
   // Null for monthly/quarterly. See 0139_mys_management_fee_yearly.sql.
   trigger_month: number | null;
+  // Earliest date a new charge of this rule can be scheduled ('YYYY-MM-DD');
+  // null = no restriction. See 0140_mys_management_fee_start_date.sql.
+  start_date: string | null;
   // 'YYYY-MM' (monthly), 'YYYY-Q#' (quarterly) or 'YYYY' (yearly) - the most recent period
   // this template's charge was created or explicitly skipped for. Null
   // until the first time it's ever handled.

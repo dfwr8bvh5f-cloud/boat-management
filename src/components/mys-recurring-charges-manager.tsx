@@ -6,6 +6,7 @@ import { setMysManagementFeeTemplateActive, updateMysManagementFeeTemplateSchedu
 import { AddToggleLabel } from "@/components/add-toggle-label";
 import { ConfirmPopup } from "@/components/confirm-popup";
 import { CustomSelect } from "@/components/custom-select";
+import { DateInput } from "@/components/date-input";
 import { MysNewRecurringChargeForm } from "@/components/mys-new-recurring-charge-form";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,7 @@ import { formatDateDisplay, localDateToISO } from "@/lib/date-format";
 
 export type FeeTemplateRow = Pick<
   MysManagementFeeTemplate,
-  "id" | "boat_id" | "amount" | "charge_label" | "frequency" | "trigger_day" | "trigger_month" | "last_handled_period" | "created_at" | "active"
+  "id" | "boat_id" | "amount" | "charge_label" | "frequency" | "trigger_day" | "trigger_month" | "start_date" | "last_handled_period" | "created_at" | "active"
 > & {
   boatName: string;
 };
@@ -43,7 +44,7 @@ export function MysRecurringChargesManager({
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate(locale, key, vars);
   const { startTransition, router } = useRefreshTransition();
   const [showForm, setShowForm] = useState(false);
-  type Draft = { amount?: string; frequency?: FeeTemplateRow["frequency"]; day?: string; month?: string };
+  type Draft = { amount?: string; frequency?: FeeTemplateRow["frequency"]; day?: string; month?: string; startDate?: string };
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [pendingToggle, setPendingToggle] = useState<FeeTemplateRow | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -71,6 +72,8 @@ export function MysRecurringChargesManager({
   // "" = the end of the month (no fixed day).
   const dayOf = (tpl: FeeTemplateRow) => drafts[tpl.id]?.day ?? (tpl.trigger_day == null ? "" : String(tpl.trigger_day));
   const monthOf = (tpl: FeeTemplateRow) => drafts[tpl.id]?.month ?? (tpl.trigger_month == null ? "" : String(tpl.trigger_month));
+  // "" = no start date.
+  const startOf = (tpl: FeeTemplateRow) => drafts[tpl.id]?.startDate ?? tpl.start_date ?? "";
   const needsYearlyDate = (tpl: FeeTemplateRow) => frequencyOf(tpl) === "yearly" && (dayOf(tpl) === "" || monthOf(tpl) === "");
   const isDirty = (tpl: FeeTemplateRow) => {
     const n = Number(amountOf(tpl));
@@ -79,6 +82,7 @@ export function MysRecurringChargesManager({
       n !== tpl.amount ||
       frequencyOf(tpl) !== tpl.frequency ||
       dayOf(tpl) !== (tpl.trigger_day == null ? "" : String(tpl.trigger_day)) ||
+      startOf(tpl) !== (tpl.start_date ?? "") ||
       (frequencyOf(tpl) === "yearly" && monthOf(tpl) !== (tpl.trigger_month == null ? "" : String(tpl.trigger_month)));
     return amountOk && changed && !needsYearlyDate(tpl);
   };
@@ -90,6 +94,8 @@ export function MysRecurringChargesManager({
         frequency,
         triggerDay: dayOf(tpl) === "" ? null : Number(dayOf(tpl)),
         triggerMonth: frequency === "yearly" ? Number(monthOf(tpl)) : null,
+        // Only sent when changed, so saves that don't touch it never depend on the start_date column.
+        ...(startOf(tpl) !== (tpl.start_date ?? "") ? { startDate: startOf(tpl) || null } : {}),
       });
       if (result?.error) throw new Error(result.error);
       setDrafts((d) => {
@@ -134,22 +140,26 @@ export function MysRecurringChargesManager({
       <div className="flex flex-col gap-1.5">
         {templates.map((tpl) => {
           const frequency = frequencyOf(tpl);
+          const yearly = frequency === "yearly";
           return (
-            <div
+            <section
               key={tpl.id}
-              className={`flex flex-col gap-2 rounded-lg border border-fleet-border bg-fleet-paper px-3 py-2 ${tpl.active ? "" : "opacity-70"}`}
+              className={`flex flex-col gap-2.5 rounded-xl border border-fleet-border bg-fleet-paper p-3 ${tpl.active ? "" : "opacity-70"}`}
             >
-              <div className="min-w-0">
+              <header className="min-w-0 max-w-full">
                 <div className="truncate text-sm font-bold text-fleet-navy">{tpl.boatName}</div>
                 <div className="truncate text-xs text-fleet-ink">
                   {tpl.charge_label}
                   {!tpl.active && ` · ${t("mys_fee_template_stopped")}`}
+                  {tpl.active && ` · ${nextChargeText(tpl)}`}
                 </div>
-                {tpl.active && <div className="truncate text-xs text-fleet-ink">{nextChargeText(tpl)}</div>}
-              </div>
-              <div className="flex flex-wrap items-end gap-2">
-                <div className="flex flex-col gap-0.5">
-                  <label className="text-2xs text-fleet-ink">{t("amount")}</label>
+              </header>
+              {/* Same columns for every boat from lg up (amount | frequency | billing
+                  day | start date | actions); two fields per row below that, with the
+                  actions on their own row at the end. */}
+              <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] items-end gap-x-3 gap-y-2.5 lg:grid-cols-[7rem_11rem_13rem_11rem_minmax(0,1fr)]">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <label className="text-xs text-fleet-ink">{t("amount")}</label>
                   <input
                     type="number"
                     step="0.01"
@@ -158,58 +168,73 @@ export function MysRecurringChargesManager({
                     value={amountOf(tpl)}
                     onChange={(e) => setDraft(tpl.id, { amount: e.target.value })}
                     onWheel={(e) => e.currentTarget.blur()}
-                    className={`${INPUT_CLASS_COMPACT} !w-24 shrink-0`}
+                    className={`${INPUT_CLASS_COMPACT} w-full`}
                   />
                 </div>
-                <div className="flex flex-col gap-0.5">
-                  <label className="text-2xs text-fleet-ink">{t("recurring_frequency_label")}</label>
+                <div className="flex min-w-0 flex-col gap-1">
+                  <label className="text-xs text-fleet-ink">{t("recurring_frequency_label")}</label>
                   <CustomSelect
                     value={frequency}
                     onChange={(v) => setDraft(tpl.id, { frequency: v as FeeTemplateRow["frequency"] })}
                     options={frequencyOptions}
-                    className={`${INPUT_CLASS_COMPACT} !w-36`}
+                    ordered
+                    className={`${INPUT_CLASS_COMPACT} whitespace-nowrap`}
                   />
                 </div>
-                {frequency === "yearly" && (
-                  <div className="flex flex-col gap-0.5">
-                    <label className="text-2xs text-fleet-ink">{t("mys_fee_template_billing_month")}</label>
-                    <CustomSelect
-                      value={monthOf(tpl)}
-                      onChange={(v) => setDraft(tpl.id, { month: v })}
-                      options={monthOptions}
-                      placeholder={t("mys_fee_template_billing_month")}
-                      emphasizeEmpty
-                      className={`${INPUT_CLASS_COMPACT} !w-32`}
-                    />
+                <div className="flex min-w-0 flex-col gap-1">
+                  <label className="text-xs text-fleet-ink">{t(yearly ? "mys_fee_template_billing_date" : "mys_fee_template_billing_day")}</label>
+                  <div className="flex gap-2">
+                    {yearly && (
+                      <div className="min-w-0 flex-[3]">
+                        <CustomSelect
+                          value={monthOf(tpl)}
+                          onChange={(v) => setDraft(tpl.id, { month: v })}
+                          options={monthOptions}
+                          ordered
+                          placeholder={t("mys_fee_template_billing_month")}
+                          emphasizeEmpty
+                          className={`${INPUT_CLASS_COMPACT} whitespace-nowrap`}
+                        />
+                      </div>
+                    )}
+                    <div className={`min-w-0 ${yearly ? "flex-[2]" : "flex-1"}`}>
+                      <CustomSelect
+                        value={dayOf(tpl)}
+                        onChange={(v) => setDraft(tpl.id, { day: v })}
+                        options={dayOptions(!yearly)}
+                        ordered
+                        placeholder={t("mys_fee_template_billing_day")}
+                        emphasizeEmpty={yearly}
+                        className={`${INPUT_CLASS_COMPACT} whitespace-nowrap`}
+                      />
+                    </div>
                   </div>
-                )}
-                <div className="flex flex-col gap-0.5">
-                  <label className="text-2xs text-fleet-ink">{t("mys_fee_template_billing_day")}</label>
-                  <CustomSelect
-                    value={dayOf(tpl)}
-                    onChange={(v) => setDraft(tpl.id, { day: v })}
-                    options={dayOptions(frequency !== "yearly")}
-                    placeholder={t("mys_fee_template_billing_day")}
-                    emphasizeEmpty={frequency === "yearly"}
-                    className={`${INPUT_CLASS_COMPACT} !w-32`}
+                </div>
+                <div className="flex min-w-0 flex-col gap-1">
+                  <label className="text-xs text-fleet-ink">{t("mys_fee_start_date")}</label>
+                  <DateInput
+                    value={startOf(tpl)}
+                    onChange={(iso) => setDraft(tpl.id, { startDate: iso })}
+                    locale={locale}
+                    className={`${INPUT_CLASS_COMPACT} w-full`}
+                    allowClear
                   />
                 </div>
-                <div className="ms-auto flex items-center gap-2">
+                <div className="col-span-2 flex items-center justify-end gap-2 lg:col-span-1">
                   {isDirty(tpl) && (
-                    <Button size="compact" loading={busyId === tpl.id} onClick={() => saveSchedule(tpl)}>
+                    <Button loading={busyId === tpl.id} onClick={() => saveSchedule(tpl)}>
                       {t("save_word")}
                     </Button>
                   )}
-                  <Button variant="secondary" size="compact" disabled={busyId === tpl.id} onClick={() => setPendingToggle(tpl)}>
+                  <Button variant="secondary" disabled={busyId === tpl.id} onClick={() => setPendingToggle(tpl)}>
                     {tpl.active ? t("mys_fee_template_stop") : t("mys_fee_template_resume")}
                   </Button>
                 </div>
               </div>
-            </div>
+            </section>
           );
         })}
       </div>
-
       {error && <p className="text-xs text-fleet-coral-text">{error}</p>}
 
       {pendingToggle && (
