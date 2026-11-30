@@ -1930,12 +1930,11 @@ function revalidateInvoices() {
   revalidatePath("/mys/debts");
 }
 
-// Starts as 'draft' - invoice_number/issued_date fill in from the table's
-// own defaults (see 0073_mys_module.sql). Moving to 'sent' is a separate
-// explicit step (markMysInvoiceSent) rather than automatic on creation, so
-// a draft can be reviewed/corrected before it counts as issued - and, once
-// createStripePaymentLinkForInvoice exists, generating the payment link
-// will perform that same transition itself.
+// Issued straight away as either a real invoice ('sent') or, with
+// asProforma, a 'proforma' - never as a 'draft' (the table's own default,
+// which is why the status is always written explicitly). invoice_number/
+// issued_date fill in from the table's own defaults (see
+// 0073_mys_module.sql).
 //
 // Freely-typed line items (product/service, quantity, price, VAT%) rather
 // than a single amount - matching the multi-line invoice creation flow she
@@ -1944,22 +1943,23 @@ function revalidateInvoices() {
 // as createMysInvoiceFromDebts. clientName is matched against the fleet's
 // own boats server-side (never trusted/picked via a separate boat_id field)
 // so the picker in the UI is just one combined client-name list.
-// Always starts as 'draft' - the kind (proforma/sent) is chosen afterward
-// from the invoice row's own status menu (markMysInvoiceProforma /
-// markMysInvoiceSent), not at creation time, so a mistake typed into the
-// form is never locked into an already-issued document.
+// The kind (invoice or proforma) is chosen in the form; it can still be
+// switched later from the invoice row's own status menu
+// (markMysInvoiceProforma / markMysInvoiceSent).
 export async function createMysInvoice({
   clientName,
   clientEmail,
   title,
   dueDate,
   lines,
+  asProforma,
 }: {
   clientName: string;
   clientEmail: string | null;
   title: string;
   dueDate: string | null;
   lines: { description: string; quantity: number; unitPrice: number; vatPercent: number }[];
+  asProforma?: boolean;
 }) {
   const profile = await requireManagement();
   const supabase = await createClient();
@@ -1998,6 +1998,7 @@ export async function createMysInvoice({
       vat_amount: vatAmount,
       due_date: dueDate,
       created_by: profile.id,
+      status: asProforma ? "proforma" : "sent",
     })
     .select("id")
     .single();
@@ -2551,9 +2552,9 @@ export async function createMysInvoiceFromDebts({
   clientEmail: string | null;
   dueDate: string | null;
   lines: { sourceType: "charge" | "ad_hoc"; sourceId: string; vatPercent: number }[];
-  // Issues straight to 'proforma' instead of the usual 'draft' - same end
-  // state as createMysInvoiceFromDebts -> markMysInvoiceProforma, just in
-  // one step from the debts-selection panel instead of two. A proforma
+  // Issues straight to 'proforma' instead of a real invoice ('sent') - same
+  // end state as issuing the invoice and then marking it proforma, just in
+  // one step from the debts-selection panel. A proforma
   // invoice doesn't actually bill anything yet (see markMysInvoiceProforma's
   // own comment), so the source expenses/ad-hoc charges below are
   // deliberately left unlinked and still open - nothing to "release" later.
@@ -2623,7 +2624,7 @@ export async function createMysInvoiceFromDebts({
       vat_amount: vatAmount,
       due_date: dueDate,
       created_by: profile.id,
-      status: asProforma ? "proforma" : undefined,
+      status: asProforma ? "proforma" : "sent",
     })
     .select("id")
     .single();

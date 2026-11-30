@@ -40,14 +40,14 @@ import { Modal } from "@/components/modal";
 
 // Per explicit confirmation: invoice/proforma in blue (fleet-brass, the
 // app's actual blue tone - see globals.css), paid in green (fleet-moss),
-// draft/void in yellow (fleet-amber) - all drawn from the app's existing
+// proforma (and legacy draft)/void in yellow (fleet-amber) - all drawn from the app's existing
 // palette tokens, none invented for this.
 const STATUS_CLASSES: Record<MysInvoiceStatus, string> = {
   draft: "bg-fleet-amber/15 text-fleet-amber-text",
   sent: "bg-fleet-brass/15 text-fleet-brass",
   paid: "bg-fleet-moss/15 text-fleet-moss-text",
   void: "bg-fleet-amber/15 text-fleet-amber-text",
-  proforma: "bg-fleet-brass/15 text-fleet-brass",
+  proforma: "bg-fleet-amber/15 text-fleet-amber-text",
 };
 
 type InvoiceWithExtras = MysInvoice & {
@@ -129,8 +129,8 @@ export function MysInvoicesManager({
   const [invoiceTitle, setInvoiceTitle] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [newLines, setNewLines] = useState<NewLineDraft[]>([newLineDraft()]);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [savingKind, setSavingKind] = useState<"invoice" | "proforma" | null>(null);
+  const [saved, setSaved] = useState<"invoice" | "proforma" | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const [showAddClientForm, setShowAddClientForm] = useState(false);
@@ -241,15 +241,16 @@ export function MysInvoicesManager({
   const newLinesVat = round2(newLines.reduce((s, l) => s + draftLineVat(l), 0));
   const newLinesTotal = round2(newLinesSubtotal + newLinesVat);
 
-  const doSave = async () => {
+  const doSave = async (asProforma: boolean) => {
     setSaveError(null);
     if (!clientName.trim()) {
       setSaveError(t("mys_client_required"));
       return;
     }
-    setSaving(true);
+    setSavingKind(asProforma ? "proforma" : "invoice");
     try {
       await createMysInvoice({
+        asProforma,
         clientName: clientName.trim(),
         clientEmail: clientEmail.trim() || null,
         title: invoiceTitle,
@@ -263,16 +264,16 @@ export function MysInvoicesManager({
       });
       startTransition(() => {
         router.refresh();
-        setSaving(false);
-        setSaved(true);
+        setSavingKind(null);
+        setSaved(asProforma ? "proforma" : "invoice");
       });
       setTimeout(() => {
-        setSaved(false);
+        setSaved(null);
         closeForm();
       }, 1400);
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : t("save_failed"));
-      setSaving(false);
+      setSavingKind(null);
     }
   };
 
@@ -851,8 +852,22 @@ export function MysInvoicesManager({
             <Button variant="secondary" className="flex-1" onClick={closeForm}>
               {t("close_word")}
             </Button>
-            <Button className="flex-1" disabled={saved} loading={saving} onClick={doSave}>
-              {saved ? <span className="flex animate-pop-in items-center gap-2">{t("saved_word")}</span> : t("mys_add_invoice")}
+            <Button
+              variant="secondary"
+              className="flex-1"
+              disabled={saved !== null || savingKind === "invoice"}
+              loading={savingKind === "proforma"}
+              onClick={() => doSave(true)}
+            >
+              {saved === "proforma" ? <span className="flex animate-pop-in items-center gap-2">{t("saved_word")}</span> : t("mys_issue_proforma_cta")}
+            </Button>
+            <Button
+              className="flex-1"
+              disabled={saved !== null || savingKind === "proforma"}
+              loading={savingKind === "invoice"}
+              onClick={() => doSave(false)}
+            >
+              {saved === "invoice" ? <span className="flex animate-pop-in items-center gap-2">{t("saved_word")}</span> : t("mys_issue_invoice_cta")}
             </Button>
           </div>
         </div>
