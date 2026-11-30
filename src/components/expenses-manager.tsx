@@ -1554,9 +1554,24 @@ export function ExpensesManager({
           {/* An expense already tied to a bank line, an invoice, an MYS
               settlement or a recurring template cannot be split into a plan:
               say so up front instead of failing after the click. */}
-          <Button variant="secondary" loading={converting} disabled={convertBlocked} onClick={() => setShowConvertConfirm(true)}>
-            <Layers size={16} className="text-fleet-brass" /> {t("convert_to_payment_plan_cta")}
-          </Button>
+          {/* Same checkbox row as on a new expense; ticking it asks for
+              confirmation, then converts this expense into a payment plan. */}
+          <label
+            className={`flex items-center gap-2 rounded-lg border border-fleet-border bg-fleet-paper px-3 py-2 text-sm text-fleet-navy ${
+              convertBlocked || converting ? "opacity-60" : ""
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={converting}
+              disabled={convertBlocked || converting}
+              onChange={(e) => {
+                if (e.target.checked) setShowConvertConfirm(true);
+              }}
+              className="h-4 w-4"
+            />
+            <Layers size={16} className="text-fleet-brass" /> {t("payment_plan_checkbox_label")}
+          </label>
           {convertBlocked && <p className="text-xs text-fleet-ink">{t("error_expense_linked_cannot_convert")}</p>}
           {convertError && <p className="text-xs text-fleet-coral-text">{convertError}</p>}
         </div>
