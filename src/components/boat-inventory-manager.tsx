@@ -1,9 +1,10 @@
 "use client";
 
+import { AddToggleLabel } from "@/components/add-toggle-label";
 import { CloseButton } from "@/components/close-button";
 import { useDeferredValue, useMemo, useState } from "react";
 import Image from "next/image";
-import { Camera, ImageOff, Package, Pencil, Plus, Printer, Search, Trash2, X } from "lucide-react";
+import { Camera, ImageOff, Package, Pencil, Printer, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   createInventoryItem,
@@ -393,15 +394,7 @@ export function BoatInventoryManager({
           )}
           {canAdd && (
             <Button type="button" variant="primary" onClick={startNew}>
-              {showForm ? (
-                <>
-                  <X size={14} /> {t("close_word")}
-                </>
-              ) : (
-                <>
-                  <Plus size={14} /> {t("add_inventory_item")}
-                </>
-              )}
+              <AddToggleLabel open={showForm} label={t("add_inventory_item")} closeLabel={t("close_word")} />
             </Button>
           )}
         </div>

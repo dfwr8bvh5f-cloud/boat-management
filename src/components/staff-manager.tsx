@@ -1,9 +1,10 @@
 "use client";
 
+import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { CloseButton } from "@/components/close-button";
 import { useDeferredValue, useMemo, useRef, useState, useTransition } from "react";
-import { Camera, CheckCircle2, Copy, MessageCircle, Pencil, Phone, Search, Smartphone, Trash2, Upload, Users, X } from "lucide-react";
+import { Camera, CheckCircle2, Copy, MessageCircle, Pencil, Phone, Search, Smartphone, Trash2, Upload, Users } from "lucide-react";
 import { createStaff, updateStaff, deleteStaff, setStaffActive, removeStaffResume } from "@/lib/actions/staff";
 import { addStaffIdDocument, removeStaffIdDocument } from "@/lib/actions/staff-documents";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
@@ -139,13 +140,7 @@ export function StaffManager({
               setEditingId(null);
             }}
           >
-            {showForm ? (
-              <>
-                <X size={14} /> {t("close_word")}
-              </>
-            ) : (
-              t("add_staff_button")
-            )}
+            <AddToggleLabel open={showForm} label={t("add_staff_button")} closeLabel={t("close_word")} />
           </Button>
         )}
       </div>

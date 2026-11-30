@@ -1,5 +1,6 @@
 "use client";
 
+import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { CloseButton } from "@/components/close-button";
 import { missingPaymentFields } from "@/lib/mys-payment-validation";
@@ -1147,15 +1148,7 @@ export function MysDebtsManager({
         <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("mys_outstanding_debts")}</h1>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => setShowAdHocForm((s) => !s)}>
-            {showAdHocForm ? (
-              <>
-                <X size={14} /> {t("close_word")}
-              </>
-            ) : (
-              <>
-                <Plus size={14} /> {t("mys_add_ad_hoc_charge")}
-              </>
-            )}
+            <AddToggleLabel open={showAdHocForm} label={t("mys_add_ad_hoc_charge")} closeLabel={t("close_word")} />
           </Button>
         </div>
       </div>

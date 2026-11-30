@@ -1,5 +1,6 @@
 "use client";
 
+import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { forwardRef, useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -7,7 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRefreshTransition } from "@/lib/hooks/use-refresh-transition";
 import { Virtuoso } from "react-virtuoso";
-import { AlertTriangle, Archive, ArrowLeftRight, Camera, Check, CheckCircle2, ChevronDown, ChevronUp, Clock, Download, Filter, Info, Layers, ListChecks, Lock, Paperclip, Pencil, Plus, Printer, ReceiptEuro, Repeat, RotateCcw, Scale, Search, ShieldCheck, Sparkles, Trash2, X } from "lucide-react";
+import { AlertTriangle, Archive, ArrowLeftRight, Camera, Check, CheckCircle2, ChevronDown, ChevronUp, Clock, Download, Filter, Info, Layers, ListChecks, Lock, Paperclip, Pencil, Plus, Printer, ReceiptEuro, Repeat, RotateCcw, Scale, Search, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import {
   createExpense,
   createExpenseUploadUrl,
@@ -2069,15 +2070,7 @@ export function ExpensesManager({
               </Button>
             )}
             <Button onClick={startNew}>
-              {showForm ? (
-                <>
-                  <X size={14} /> {t("close_word")}
-                </>
-              ) : (
-                <>
-                  <Plus size={14} /> {t("add_expense")}
-                </>
-              )}
+              <AddToggleLabel open={showForm} label={t("add_expense")} closeLabel={t("close_word")} />
             </Button>
           </div>
         )}

@@ -1,12 +1,13 @@
 "use client";
 
+import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { CloseButton } from "@/components/close-button";
 import { useDeferredValue, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
-import { Eye, Filter, GripVertical, Pencil, Plus, ReceiptEuro, Search, Trash2, X } from "lucide-react";
+import { Eye, Filter, GripVertical, Pencil, ReceiptEuro, Search, Trash2, X } from "lucide-react";
 import {
   createMysInvoice,
   createMysClient,
@@ -638,15 +639,7 @@ export function MysInvoicesManager({
       <div className="flex items-center justify-between">
         <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("mys_invoices_title")}</h1>
         <Button onClick={() => (showForm ? closeForm() : setShowForm(true))}>
-          {showForm ? (
-            <>
-              <X size={14} /> {t("close_word")}
-            </>
-          ) : (
-            <>
-              <Plus size={14} /> {t("mys_add_invoice")}
-            </>
-          )}
+          <AddToggleLabel open={showForm} label={t("mys_add_invoice")} closeLabel={t("close_word")} />
         </Button>
       </div>
 

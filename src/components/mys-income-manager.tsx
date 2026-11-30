@@ -1,5 +1,6 @@
 "use client";
 
+import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { FileText, Link2Off, Pencil, Plus, ReceiptEuro, Search, Trash2, Upload, X } from "lucide-react";
@@ -420,15 +421,7 @@ export function MysIncomeManager({
       <div className="flex items-center justify-between">
         <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("mys_income_title")}</h1>
         <Button onClick={() => (showForm ? closeForm() : startNew())}>
-          {showForm ? (
-            <>
-              <X size={14} /> {t("close_word")}
-            </>
-          ) : (
-            <>
-              <Plus size={14} /> {t("add_income")}
-            </>
-          )}
+          <AddToggleLabel open={showForm} label={t("add_income")} closeLabel={t("close_word")} />
         </Button>
       </div>
 

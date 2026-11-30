@@ -1,7 +1,8 @@
 "use client";
 
+import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useRef, useState, useTransition } from "react";
-import { Plus, X } from "lucide-react";
+
 import { createUserAccount } from "@/lib/actions/users";
 import { CustomSelect } from "@/components/custom-select";
 import { DotsLoader } from "@/components/dots-loader";
@@ -29,15 +30,7 @@ export function CreateUserForm({ boats, locale }: { boats: { id: string; name: s
     <div className="flex flex-col gap-4">
       <div className="flex justify-end">
         <Button type="button" onClick={() => setOpen((o) => !o)}>
-          {open ? (
-            <>
-              <X size={14} /> {t("close_word")}
-            </>
-          ) : (
-            <>
-              <Plus size={14} /> {t("create_user_submit")}
-            </>
-          )}
+          <AddToggleLabel open={open} label={t("create_user_submit")} closeLabel={t("close_word")} />
         </Button>
       </div>
 

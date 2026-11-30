@@ -1,9 +1,10 @@
 "use client";
 
+import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { useDeferredValue, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
-import { Camera, CheckCircle2, Clock, Download, Filter, Info, Pencil, Plus, Printer, ReceiptEuro, Search, ShieldCheck, Trash2, UserCheck, Wrench, X, XCircle } from "lucide-react";
+import { Camera, CheckCircle2, Clock, Download, Filter, Info, Pencil, Printer, ReceiptEuro, Search, ShieldCheck, Trash2, UserCheck, Wrench, XCircle } from "lucide-react";
 import {
   createIssue,
   updateIssue,
@@ -996,15 +997,7 @@ export function IssuesManager({
       {canAdd && (
         <div className="flex justify-end">
           <Button type="button" variant="primary" onClick={startNew}>
-            {showForm ? (
-              <>
-                <X size={14} /> {t("close_word")}
-              </>
-            ) : (
-              <>
-                <Plus size={14} /> {t("report_issue")}
-              </>
-            )}
+            <AddToggleLabel open={showForm} label={t("report_issue")} closeLabel={t("close_word")} />
           </Button>
         </div>
       )}

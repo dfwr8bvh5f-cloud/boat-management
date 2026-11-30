@@ -1,8 +1,9 @@
 "use client";
 
+import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useRefreshTransition } from "@/lib/hooks/use-refresh-transition";
-import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Pencil, Search, Trash2 } from "lucide-react";
 import { createMysClient, updateMysClient, deleteMysClient } from "@/lib/actions/mys";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
@@ -105,15 +106,7 @@ export function MysClientsManager({ clients, locale }: { clients: MysClient[]; l
       <div className="flex items-center justify-between">
         <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("mys_clients_title")}</h1>
         <Button onClick={() => (showForm ? closeForm() : startNew())}>
-          {showForm ? (
-            <>
-              <X size={14} /> {t("close_word")}
-            </>
-          ) : (
-            <>
-              <Plus size={14} /> {t("mys_add_client")}
-            </>
-          )}
+          <AddToggleLabel open={showForm} label={t("mys_add_client")} closeLabel={t("close_word")} />
         </Button>
       </div>
 

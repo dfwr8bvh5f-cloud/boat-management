@@ -1,7 +1,8 @@
 "use client";
 
+import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDeferredValue, useMemo, useState } from "react";
-import { Mail, MessageCircle, Pencil, Phone, Plus, Search, Smartphone, Trash2, User, X } from "lucide-react";
+import { Mail, MessageCircle, Pencil, Phone, Search, Smartphone, Trash2, User } from "lucide-react";
 import { createTechnician, updateTechnician, deleteTechnician } from "@/lib/actions/technicians";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { DotsLoader } from "@/components/dots-loader";
@@ -128,15 +129,7 @@ export function TechniciansManager({ technicians, locale }: { technicians: Techn
     <div className="flex flex-col gap-4">
       <div className="flex justify-end">
         <Button onClick={startNew}>
-          {showForm ? (
-            <>
-              <X size={14} /> {t("close_word")}
-            </>
-          ) : (
-            <>
-              <Plus size={14} /> {t("technician_add")}
-            </>
-          )}
+          <AddToggleLabel open={showForm} label={t("technician_add")} closeLabel={t("close_word")} />
         </Button>
       </div>
 
