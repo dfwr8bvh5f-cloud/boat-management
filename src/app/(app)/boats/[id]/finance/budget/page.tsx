@@ -1,4 +1,5 @@
 import { getBoatContext } from "@/lib/boat-access";
+import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getCategoryLabels, getExpenseCategories, isSeparateBudgetCategory, SEPARATE_BUDGET_YEAR } from "@/lib/labels";
@@ -140,12 +141,9 @@ export default async function BudgetPage({
   return (
     <>
     <div className="flex flex-col gap-4 print:hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">
-          {t("sub_budget")} {budgetYear}
-        </h1>
-        <PrintButton locale={locale} />
-      </div>
+      <PageHeader title={<>{t("sub_budget")} {budgetYear}</>} actions={<>
+<PrintButton locale={locale} />
+</>} />
       <nav aria-label={t("budget_year_label")} className="flex items-center gap-2">
         {[
           { year: budgetYear - 1, Icon: ChevronLeft },

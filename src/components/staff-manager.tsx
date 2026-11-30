@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/page-header";
 import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { CloseButton } from "@/components/close-button";
@@ -131,8 +132,7 @@ export function StaffManager({
   return (
     <div className="flex flex-col gap-4">
 
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("nav_staff")}</h1>
+      <PageHeader title={t("nav_staff")} actions={<>
         {canAdd && (
           <Button
             onClick={() => {
@@ -143,7 +143,7 @@ export function StaffManager({
             <AddToggleLabel open={showForm} label={t("add_staff_button")} closeLabel={t("close_word")} />
           </Button>
         )}
-      </div>
+      </>} />
 
       {canSeeSalary && staff.length > 0 && (
         <div className="rounded-xl border border-fleet-border bg-white p-4">

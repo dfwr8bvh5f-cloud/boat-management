@@ -17,7 +17,7 @@ import { DotsLoader } from "@/components/dots-loader";
 // the button, so every button gets the same in-flight treatment for free
 // instead of each call site hand-rolling its own pending state (as
 // ConfirmSubmitButton/ApproveSubmitButton used to do independently).
-export type ButtonVariant = "primary" | "secondary" | "text" | "ghost" | "destructive";
+export type ButtonVariant = "primary" | "secondary" | "text" | "ghost" | "warning" | "destructive";
 export type ButtonSize = "default" | "compact";
 // Only meaningful for variant="ghost": the colour the quiet icon/row action
 // turns on hover (neutral = navy, danger = coral for delete/remove, success =
@@ -35,6 +35,8 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   // the same lower-emphasis action and collapse into this one variant.
   text: "bg-transparent text-fleet-teal hover:underline disabled:hover:no-underline",
   destructive: "bg-fleet-coral text-white hover:opacity-90",
+  // Brass = highlight/pending (e.g. an expected, routine mismatch to accept).
+  warning: "bg-fleet-brass text-white hover:opacity-90",
   // Quiet row/icon action: grey at rest, takes its tone colour on hover. Replaces
   // the ~45 `variant="text"` buttons that each overrode the colour with
   // `!text-fleet-ink hover:!text-... hover:!no-underline`.

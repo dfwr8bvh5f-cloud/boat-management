@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/page-header";
 import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { CloseButton } from "@/components/close-button";
@@ -637,12 +638,11 @@ export function MysInvoicesManager({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("mys_invoices_title")}</h1>
-        <Button onClick={() => (showForm ? closeForm() : setShowForm(true))}>
+      <PageHeader title={t("mys_invoices_title")} actions={<>
+<Button onClick={() => (showForm ? closeForm() : setShowForm(true))}>
           <AddToggleLabel open={showForm} label={t("mys_add_invoice")} closeLabel={t("close_word")} />
         </Button>
-      </div>
+</>} />
 
       {showForm && (
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 rounded-xl border border-fleet-border bg-white p-4">
