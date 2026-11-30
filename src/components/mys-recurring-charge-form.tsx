@@ -87,6 +87,7 @@ export function MysRecurringChargeForm({
             ...common,
             // Only sent when changed, so saves that don't touch it never depend on the start_date column.
             ...(startDate !== (editing.start_date ?? "") ? { startDate: startDate || null } : {}),
+            ...(label.trim() !== editing.charge_label ? { chargeLabel: label } : {}),
           })
         : await createMysManagementFeeTemplate({ ...common, boatId, chargeLabel: label, startDate: startDate || null });
       if (result?.error) {
@@ -112,37 +113,30 @@ export function MysRecurringChargeForm({
       <h2 className="text-base font-bold text-fleet-navy">{editing ? editing.boatName : t("mys_fee_new_title")}</h2>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {editing ? (
+        {!editing && (
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-fleet-ink">{t("mys_fee_charge_label")}</label>
-            <div className="flex h-10 items-center text-sm text-fleet-navy">{editing.charge_label}</div>
+            <label className="text-xs text-fleet-ink">{t("mys_fee_boat_label")} *</label>
+            <CustomSelect
+              value={boatId}
+              onChange={setBoatId}
+              options={boats.map((b) => ({ value: b.id, label: b.name }))}
+              placeholder={t("mys_client_select_placeholder")}
+              emphasizeEmpty
+              searchable
+              searchPlaceholder={t("mys_client_search_placeholder")}
+              className={INPUT_CLASS_COMPACT}
+            />
           </div>
-        ) : (
-          <>
-            <div className="flex flex-col gap-1">
-              <label className="text-xs text-fleet-ink">{t("mys_fee_boat_label")} *</label>
-              <CustomSelect
-                value={boatId}
-                onChange={setBoatId}
-                options={boats.map((b) => ({ value: b.id, label: b.name }))}
-                placeholder={t("mys_client_select_placeholder")}
-                emphasizeEmpty
-                searchable
-                searchPlaceholder={t("mys_client_search_placeholder")}
-                className={INPUT_CLASS_COMPACT}
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-xs text-fleet-ink">{t("mys_fee_charge_label")} *</label>
-              <input list="mys-fee-labels" value={label} onChange={(e) => setLabel(e.target.value)} className={INPUT_CLASS_COMPACT} />
-              <datalist id="mys-fee-labels">
-                {labelSuggestions.map((l) => (
-                  <option key={l} value={l} />
-                ))}
-              </datalist>
-            </div>
-          </>
         )}
+        <div className="flex flex-col gap-1">
+          <label className="text-xs text-fleet-ink">{t("mys_fee_charge_label")} *</label>
+          <input list="mys-fee-labels" value={label} onChange={(e) => setLabel(e.target.value)} className={INPUT_CLASS_COMPACT} />
+          <datalist id="mys-fee-labels">
+            {labelSuggestions.map((l) => (
+              <option key={l} value={l} />
+            ))}
+          </datalist>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
