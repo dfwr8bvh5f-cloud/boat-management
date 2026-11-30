@@ -125,10 +125,9 @@ export default async function MysDashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("mys_dashboard_title")}</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <MysAddNewMenu locale={locale} />
           <MysManagementFeeTemplatesButton
             templates={(feeTemplates ?? []).map((tpl) => ({
               id: tpl.id,
@@ -140,6 +139,7 @@ export default async function MysDashboardPage() {
             }))}
             locale={locale}
           />
+          <MysAddNewMenu locale={locale} />
         </div>
       </div>
 

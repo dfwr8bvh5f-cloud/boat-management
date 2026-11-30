@@ -81,7 +81,7 @@ export function MysAddNewMenu({ locale }: { locale: Locale }) {
         {menuOpen && (
           <div
             role="menu"
-            className="absolute bottom-full start-0 z-40 mb-1 min-w-[180px] rounded-xl border border-fleet-border bg-white p-1 shadow-lg"
+            className="absolute end-0 top-full z-40 mt-1 min-w-[180px] rounded-xl border border-fleet-border bg-white p-1 shadow-lg"
           >
             <button
               type="button"
