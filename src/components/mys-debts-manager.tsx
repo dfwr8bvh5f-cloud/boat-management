@@ -156,6 +156,7 @@ type DebtRow =
 type SortBy = "date_desc" | "date_asc" | "client" | "amount";
 
 export function MysDebtsManager({
+  openAddCharge = false,
   boats,
   charges,
   adHocCharges,
@@ -167,6 +168,8 @@ export function MysDebtsManager({
   clientEmailByName,
   locale,
 }: {
+  // Opens the add-charge form on load (the dashboard "Add new" button).
+  openAddCharge?: boolean;
   boats: { id: string; name: string; boat_type: BoatType }[];
   charges: BoatCharge[];
   adHocCharges: AdHocCharge[];
@@ -210,7 +213,7 @@ export function MysDebtsManager({
   const [sortBy, setSortBy] = useState<SortBy>("date_desc");
   const [search, setSearch] = useState("");
   const deferredSearchTerm = useDeferredValue(search.trim().toLowerCase());
-  const [showAdHocForm, setShowAdHocForm] = useState(false);
+  const [showAdHocForm, setShowAdHocForm] = useState(openAddCharge);
   const [chargeDate, setChargeDate] = useState(todayLocalISO());
   const [adHocClientName, setAdHocClientName] = useState("");
   const [adHocError, setAdHocError] = useState<string | null>(null);

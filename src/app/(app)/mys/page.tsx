@@ -27,8 +27,6 @@ export default async function MysDashboardPage() {
     { data: incomeThisYear },
     openDebts,
     { data: feeTemplates },
-    { data: allBoats },
-    { data: mysClients },
   ] = await Promise.all([
     supabase
       .from("mys_expenses")
@@ -48,10 +46,6 @@ export default async function MysDashboardPage() {
     // locally below) - batched into this same round-trip instead of
     // running as its own sequential await afterwards.
     supabase.from("mys_management_fee_templates").select("*").order("created_at"),
-    // For the Add client picker: the same boats + clients universe the
-    // invoice/income/debts client pickers use.
-    supabase.from("boats").select("name").order("name"),
-    supabase.from("mys_clients").select("name").order("name"),
   ]);
 
   const sum = (rows: { amount: number }[] | null) => (rows ?? []).reduce((s, r) => s + r.amount, 0);
@@ -146,11 +140,7 @@ export default async function MysDashboardPage() {
         }))}
         locale={locale}
       />
-      <MysAddNewMenu
-        locale={locale}
-        boatNames={(allBoats ?? []).map((b) => b.name)}
-        clientNames={(mysClients ?? []).map((c) => c.name)}
-      />
+      <MysAddNewMenu locale={locale} />
     </>
   );
 
