@@ -169,9 +169,8 @@ export function CashTransactionsList({
             {canEdit && (
               <Button
                 iconOnly
-                variant="text"
+                variant="ghost"
                 aria-label={t("edit_word")}
-                className="!text-fleet-ink hover:!text-fleet-teal hover:!no-underline"
                 onClick={() => {
                   setSaveError(null);
                   setEditingId(c.id);

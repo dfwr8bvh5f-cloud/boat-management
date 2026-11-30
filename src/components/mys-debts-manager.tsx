@@ -1596,12 +1596,11 @@ export function MysDebtsManager({
                                 <td className="border-b border-dotted border-fleet-border px-1 py-1.5 text-end">
                                   <Button
                                     iconOnly
-                                    variant="text"
+                                    variant="ghost" tone="danger"
                                     disabled={removingLineId === l.id}
                                     onClick={() => setPendingRemoveLineId(l.id)}
                                     aria-label={t("mys_remove_invoice_line_cta")}
                                     title={t("mys_remove_invoice_line_cta")}
-                                    className="text-fleet-ink hover:text-fleet-coral-text hover:no-underline"
                                   >
                                     <Trash2 size={16} />
                                   </Button>
@@ -1736,22 +1735,20 @@ export function MysDebtsManager({
                               <div className="flex shrink-0 items-center gap-1">
                                 <Button
                                   iconOnly
-                                  variant="text"
+                                  variant="ghost"
                                   onClick={() => startEditPayment(p)}
                                   aria-label={t("update_word")}
                                   title={t("update_word")}
-                                  className="text-fleet-ink hover:text-fleet-navy hover:no-underline"
                                 >
                                   <Pencil size={16} />
                                 </Button>
                                 <Button
                                   iconOnly
-                                  variant="text"
+                                  variant="ghost" tone="danger"
                                   disabled={deletingPaymentId === p.id}
                                   onClick={() => setPendingDeletePaymentId(p.id)}
                                   aria-label={t("delete_word")}
                                   title={t("delete_word")}
-                                  className="text-fleet-ink hover:text-fleet-coral-text hover:no-underline"
                                 >
                                   <Trash2 size={16} />
                                 </Button>
@@ -1963,11 +1960,11 @@ export function MysDebtsManager({
               {(r.kind === "charge" || r.kind === "ad_hoc") && settlements.length > 0 && (
                 <Button
                   iconOnly
-                  variant="text"
+                  variant="ghost"
                   onClick={() => setExpandedDebtKey((k) => (k === rowKey(r) ? null : rowKey(r)))}
                   aria-label={t("mys_view_settlements_cta")}
                   title={t("mys_view_settlements_cta")}
-                  className="shrink-0 text-fleet-ink hover:text-fleet-navy hover:no-underline"
+                  className="shrink-0"
                 >
                   {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                 </Button>
@@ -1976,11 +1973,11 @@ export function MysDebtsManager({
                 <div className="flex shrink-0 items-center gap-1">
                   <Button
                     iconOnly
-                    variant="text"
+                    variant="ghost"
                     onClick={() => startEditRow(r)}
                     aria-label={t("update_word")}
                     title={t("update_word")}
-                    className="shrink-0 text-fleet-ink hover:text-fleet-navy hover:no-underline"
+                    className="shrink-0"
                   >
                     <Pencil size={16} />
                   </Button>
@@ -2035,11 +2032,11 @@ export function MysDebtsManager({
                   )}
                   <Button
                     iconOnly
-                    variant="text"
+                    variant="ghost"
                     onClick={() => startEditRow(r)}
                     aria-label={t("update_word")}
                     title={t("update_word")}
-                    className="shrink-0 text-fleet-ink hover:text-fleet-navy hover:no-underline"
+                    className="shrink-0"
                   >
                     <Pencil size={16} />
                   </Button>
@@ -2095,11 +2092,11 @@ export function MysDebtsManager({
                   )}
                   <Button
                     iconOnly
-                    variant="text"
+                    variant="ghost"
                     onClick={() => startEditCommission(comm)}
                     aria-label={t("update_word")}
                     title={t("update_word")}
-                    className="shrink-0 text-fleet-ink hover:text-fleet-navy hover:no-underline"
+                    className="shrink-0"
                   >
                     <Pencil size={16} />
                   </Button>
@@ -2137,11 +2134,11 @@ export function MysDebtsManager({
                 <div className="flex shrink-0 items-center gap-1">
                   <Button
                     iconOnly
-                    variant="text"
+                    variant="ghost"
                     onClick={() => startEditInvoice(inv)}
                     aria-label={t("update_word")}
                     title={t("update_word")}
-                    className="shrink-0 text-fleet-ink hover:text-fleet-navy hover:no-underline"
+                    className="shrink-0"
                   >
                     <Pencil size={16} />
                   </Button>
@@ -2157,11 +2154,11 @@ export function MysDebtsManager({
                   {(inv.status === "draft" || inv.status === "sent") && (
                     <Button
                       iconOnly
-                      variant="text"
+                      variant="ghost" tone="danger"
                       onClick={() => setPendingVoidId(inv.id)}
                       aria-label={t("mys_void_invoice")}
                       title={t("mys_void_invoice")}
-                      className="shrink-0 text-fleet-ink hover:text-fleet-coral-text hover:no-underline"
+                      className="shrink-0"
                     >
                       <X size={16} />
                     </Button>
@@ -2440,21 +2437,21 @@ export function MysDebtsManager({
                         {s.notes && <span className="min-w-0 flex-1 truncate text-fleet-ink">{s.notes}</span>}
                         <Button
                           iconOnly
-                          variant="text"
+                          variant="ghost"
                           onClick={() => startEditSettlement(s)}
                           aria-label={t("update_word")}
                           title={t("update_word")}
-                          className="ms-auto shrink-0 text-fleet-ink hover:text-fleet-navy hover:no-underline"
+                          className="ms-auto shrink-0"
                         >
                           <Pencil size={16} />
                         </Button>
                         <Button
                           iconOnly
-                          variant="text"
+                          variant="ghost" tone="danger"
                           onClick={() => setPendingDeleteSettlement({ settlementId: s.id, kind: r.kind, targetId: r.id, boatId: r.boatId })}
                           aria-label={t("delete_word")}
                           title={t("delete_word")}
-                          className="shrink-0 text-fleet-ink hover:text-fleet-coral-text hover:no-underline"
+                          className="shrink-0"
                         >
                           <Trash2 size={16} />
                         </Button>

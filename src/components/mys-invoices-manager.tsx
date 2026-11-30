@@ -1248,12 +1248,11 @@ export function MysInvoicesManager({
                         </button>
                         <Button
                           iconOnly
-                          variant="text"
+                          variant="ghost" tone="danger"
                           loading={removingFileId === inv.id}
                           onClick={() => removeInvoiceFile(inv.id)}
                           aria-label={t("remove_word")}
                           title={t("remove_word")}
-                          className="text-fleet-ink hover:text-fleet-coral-text hover:no-underline"
                         >
                           <X size={16} />
                         </Button>
@@ -1274,12 +1273,11 @@ export function MysInvoicesManager({
                     )}
                     <Button
                       iconOnly
-                      variant="text"
+                      variant="ghost" tone="danger"
                       loading={deletingId === inv.id}
                       onClick={() => setPendingDeleteId(inv.id)}
                       aria-label={t("delete_word")}
                       title={t("delete_word")}
-                      className="text-fleet-ink hover:text-fleet-coral-text hover:no-underline"
                     >
                       <Trash2 size={16} />
                     </Button>

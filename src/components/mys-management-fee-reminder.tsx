@@ -263,30 +263,27 @@ export function MysManagementFeeReminder({
                 <div className="flex shrink-0 items-center gap-1">
                   <Button
                     iconOnly
-                    variant="text"
+                    variant="ghost"
                     onClick={() => setEditingId(isEditing ? null : r.templateId)}
                     aria-label={t("edit_word")}
-                    className="text-fleet-ink hover:text-fleet-navy hover:no-underline"
                   >
                     <Pencil size={16} />
                   </Button>
                   <Button
                     iconOnly
-                    variant="text"
+                    variant="ghost" tone="success"
                     disabled={r.askingScope || confirmingId === r.templateId}
                     onClick={() => doAddOneToDebts(r)}
                     aria-label={t("mys_management_fee_add_to_debts_cta")}
                     title={t("mys_management_fee_add_to_debts_cta")}
-                    className="text-fleet-ink hover:text-fleet-moss-text hover:no-underline"
                   >
                     <Check size={16} />
                   </Button>
                   <Button
                     iconOnly
-                    variant="text"
+                    variant="ghost" tone="danger"
                     onClick={() => removeRow(r.templateId, r.period)}
                     aria-label={t("delete_word")}
-                    className="text-fleet-ink hover:text-fleet-coral-text hover:no-underline"
                   >
                     <Trash2 size={16} />
                   </Button>
@@ -355,11 +352,11 @@ export function MysManagementFeeReminder({
                           </div>
                           <Button
                             iconOnly
-                            variant="text"
+                            variant="ghost" tone="danger"
                             onClick={() => detachDebt(r.templateId, d)}
                             aria-label={t("remove_word")}
                             title={t("remove_word")}
-                            className="shrink-0 text-fleet-ink hover:text-fleet-coral-text hover:no-underline"
+                            className="shrink-0"
                           >
                             <Trash2 size={16} />
                           </Button>
@@ -388,11 +385,11 @@ export function MysManagementFeeReminder({
                           </div>
                           <Button
                             iconOnly
-                            variant="text"
+                            variant="ghost" tone="success"
                             onClick={() => attachDebt(r.templateId, d)}
                             aria-label={t("mys_attach_open_debt_add_cta")}
                             title={t("mys_attach_open_debt_add_cta")}
-                            className="shrink-0 text-fleet-ink hover:text-fleet-moss-text hover:no-underline"
+                            className="shrink-0"
                           >
                             <Plus size={16} />
                           </Button>
