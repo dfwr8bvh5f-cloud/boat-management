@@ -135,6 +135,8 @@ export default async function MysDashboardPage() {
           amount: tpl.amount,
           charge_label: tpl.charge_label,
           frequency: tpl.frequency,
+          trigger_day: tpl.trigger_day,
+          trigger_month: tpl.trigger_month ?? null,
           active: tpl.active,
           boatName: boatNameById.get(tpl.boat_id) ?? "",
         }))}
