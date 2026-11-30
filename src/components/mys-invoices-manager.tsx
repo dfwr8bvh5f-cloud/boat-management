@@ -38,6 +38,7 @@ import type { Locale } from "@/lib/i18n/dictionaries";
 import type { MysInvoice, MysInvoiceLine, MysInvoicePayment, MysInvoiceStatus } from "@/lib/types/database";
 import { INPUT_CLASS_COMPACT, SEARCH_INPUT_CLASS } from "@/lib/ui-classes";
 import { Modal } from "@/components/modal";
+import { invoiceLineAmount, invoiceLineGross } from "@/lib/invoice-lines";
 
 // Per explicit confirmation: invoice/proforma in blue (fleet-brass, the
 // app's actual blue tone - see globals.css), paid in green (fleet-moss),
@@ -60,25 +61,37 @@ type InvoiceWithExtras = MysInvoice & {
 
 const NEW_CLIENT_OPTION_VALUE = "__new_client__";
 
-type NewLineDraft = { description: string; quantity: string; unitPrice: string; vatPercent: string };
+type NewLineDraft = { description: string; quantity: string; unitPrice: string; discountPercent: string; vatPercent: string };
 function newLineDraft(): NewLineDraft {
-  return { description: "", quantity: "1", unitPrice: "", vatPercent: "" };
+  return { description: "", quantity: "1", unitPrice: "", discountPercent: "", vatPercent: "" };
 }
 // id is null for a line added during this edit session (not yet saved -
 // only created server-side on save, same as the create form's newLines) -
 // a single array covering both already-saved and freshly-added lines, so
 // they can be dragged into any order relative to each other.
-type EditLineDraft = { id: string | null; description: string; quantity: string; unitPrice: string; vatPercent: string };
+type EditLineDraft = {
+  id: string | null;
+  description: string;
+  quantity: string;
+  unitPrice: string;
+  discountPercent: string;
+  // The saved line already carried a discount: removing it has to be sent too.
+  hadDiscount?: boolean;
+  vatPercent: string;
+};
 
 // Shared by both the create form's newLines and the edit panel's
-// editLines - a line's amount is always quantity*unit_price,
-// purely for live client-side display; the real numbers are only ever
+// editLines - a line's amount is always quantity*unit_price less its discount
+// (see lib/invoice-lines.ts), purely for live client-side display; the real numbers are only ever
 // recomputed and written server-side (createMysInvoice/updateMysInvoiceLine/
 // addMysInvoiceLine).
-function draftLineAmount(l: { quantity: string; unitPrice: string }) {
-  return round2((Number(l.quantity) || 0) * (Number(l.unitPrice) || 0));
+function draftLineAmount(l: { quantity: string; unitPrice: string; discountPercent: string }) {
+  return invoiceLineAmount(l.quantity, l.unitPrice, l.discountPercent);
 }
-function draftLineVat(l: { quantity: string; unitPrice: string; vatPercent: string }) {
+function draftLineGross(l: { quantity: string; unitPrice: string }) {
+  return invoiceLineGross(l.quantity, l.unitPrice);
+}
+function draftLineVat(l: { quantity: string; unitPrice: string; discountPercent: string; vatPercent: string }) {
   return round2(draftLineAmount(l) * ((Number(l.vatPercent) || 0) / 100));
 }
 
@@ -238,7 +251,9 @@ export function MysInvoicesManager({
     setDraggingIndex(null);
   };
 
+  const newLinesGross = round2(newLines.reduce((s, l) => s + draftLineGross(l), 0));
   const newLinesSubtotal = round2(newLines.reduce((s, l) => s + draftLineAmount(l), 0));
+  const newLinesDiscount = round2(newLinesGross - newLinesSubtotal);
   const newLinesVat = round2(newLines.reduce((s, l) => s + draftLineVat(l), 0));
   const newLinesTotal = round2(newLinesSubtotal + newLinesVat);
 
@@ -260,6 +275,7 @@ export function MysInvoicesManager({
           description: l.description,
           quantity: Number(l.quantity) || 0,
           unitPrice: Number(l.unitPrice) || 0,
+          discountPercent: Number(l.discountPercent) || 0,
           vatPercent: Number(l.vatPercent) || 0,
         })),
       });
@@ -316,7 +332,15 @@ export function MysInvoicesManager({
     setEditAmount(String(inv.amount));
     setEditVatAmount(String(inv.vat_amount));
     setEditLines(
-      inv.lines.map((l) => ({ id: l.id, description: l.description, quantity: String(l.quantity), unitPrice: String(l.unit_price), vatPercent: String(l.vat_percent) }))
+      inv.lines.map((l) => ({
+        id: l.id,
+        description: l.description,
+        quantity: String(l.quantity),
+        unitPrice: String(l.unit_price),
+        discountPercent: (l.discount_percent ?? 0) > 0 ? String(l.discount_percent) : "",
+        hadDiscount: (l.discount_percent ?? 0) > 0,
+        vatPercent: String(l.vat_percent),
+      }))
     );
     setEditError(null);
     setEditShowAddClientForm(false);
@@ -425,7 +449,9 @@ export function MysInvoicesManager({
     setEditDraggingIndex(null);
   };
 
+  const editLinesGross = round2(editLines.reduce((s, l) => s + draftLineGross(l), 0));
   const editLinesSubtotal = round2(editLines.reduce((s, l) => s + draftLineAmount(l), 0));
+  const editLinesDiscount = round2(editLinesGross - editLinesSubtotal);
   const editLinesVat = round2(editLines.reduce((s, l) => s + draftLineVat(l), 0));
   const editLinesTotal = round2(editLinesSubtotal + editLinesVat);
 
@@ -443,6 +469,8 @@ export function MysInvoicesManager({
           lineFd.set("description", l.description);
           lineFd.set("quantity", l.quantity);
           lineFd.set("unit_price", l.unitPrice);
+          // Only for a line with (or that just lost) a discount - see updateMysInvoiceLine.
+          if (Number(l.discountPercent) > 0 || l.hadDiscount) lineFd.set("discount_percent", String(Number(l.discountPercent) || 0));
           lineFd.set("vat_percent", l.vatPercent);
           lineFd.set("sort_order", String(index));
           if (l.id) return updateMysInvoiceLine(l.id, lineFd);
@@ -732,21 +760,22 @@ export function MysInvoicesManager({
           </div>
 
           <div className="flex flex-col gap-2 border-t border-fleet-border pt-3">
-            <div className="hidden text-2xs font-medium text-fleet-ink sm:grid sm:grid-cols-12 sm:gap-2">
+            <div className="hidden text-2xs font-medium text-fleet-ink sm:grid sm:grid-cols-16 sm:gap-2">
               <div className="sm:col-span-1" />
               <div className="sm:col-span-4">{t("mys_invoice_line_item_label")}</div>
               <div className="sm:col-span-2">{t("quantity_label")}</div>
               <div className="sm:col-span-2">{t("unit_price_label")}</div>
+              <div className="sm:col-span-2">{t("mys_discount_percent_label")}</div>
               <div className="sm:col-span-2">{t("mys_vat_percent_label")}</div>
-              <div className="sm:col-span-1 sm:text-end">{t("line_total_label")}</div>
+              <div className="sm:col-span-3 sm:text-end">{t("line_total_label")}</div>
             </div>
             <div ref={linesContainerRef} className="flex flex-col gap-2">
               {newLines.map((line, i) => {
-                const lineAmount = round2((Number(line.quantity) || 0) * (Number(line.unitPrice) || 0));
+                const lineAmount = draftLineAmount(line);
                 return (
                   <div
                     key={i}
-                    className={`flex flex-col gap-2 rounded-lg bg-fleet-paper p-2.5 sm:grid sm:grid-cols-12 sm:items-center sm:gap-2 sm:rounded-none sm:bg-transparent sm:p-0 ${
+                    className={`flex flex-col gap-2 rounded-lg bg-fleet-paper p-2.5 sm:grid sm:grid-cols-16 sm:items-center sm:gap-2 sm:rounded-none sm:bg-transparent sm:p-0 ${
                       draggingIndex === i ? "opacity-50" : ""
                     }`}
                   >
@@ -794,16 +823,31 @@ export function MysInvoicesManager({
                         type="number"
                         step="0.1"
                         min="0"
+                        max="100"
+                        value={line.discountPercent}
+                        onChange={(e) => updateNewLine(i, { discountPercent: e.target.value })}
+                        onWheel={(e) => e.currentTarget.blur()}
+                        placeholder="0"
+                        aria-label={t("mys_discount_percent_label")}
+                        className={`${INPUT_CLASS_COMPACT} min-w-0 flex-1`}
+                      />
+                      <span className="shrink-0 text-xs text-fleet-ink">%</span>
+                    </div>
+                    <div className="flex items-center gap-1 sm:col-span-2">
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
                         value={line.vatPercent}
                         onChange={(e) => updateNewLine(i, { vatPercent: e.target.value })}
                         onWheel={(e) => e.currentTarget.blur()}
                         placeholder="0"
                         aria-label={t("mys_vat_percent_label")}
-                        className={INPUT_CLASS_COMPACT}
+                        className={`${INPUT_CLASS_COMPACT} min-w-0 flex-1`}
                       />
                       <span className="shrink-0 text-xs text-fleet-ink">%</span>
                     </div>
-                    <div className="flex items-center justify-between gap-2 sm:col-span-1 sm:justify-end">
+                    <div className="flex items-center justify-between gap-2 sm:col-span-3 sm:justify-end">
                       <span className="text-xs font-bold text-fleet-navy sm:hidden">{t("line_total_label")}</span>
                       <span className="text-xs font-bold text-fleet-navy" dir="ltr">
                         {formatCurrency(lineAmount)}
@@ -830,6 +874,18 @@ export function MysInvoicesManager({
 
           <div className="flex flex-col gap-2 text-xs">
             <div className="flex flex-col gap-0.5 rounded-lg bg-fleet-paper px-3 py-2">
+              {newLinesDiscount > 0 && (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-fleet-ink">{t("mys_invoice_subtotal_before_discount_label")}</span>
+                    <span dir="ltr">{formatCurrency(newLinesGross)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-fleet-ink">{t("mys_invoice_discount_label")}</span>
+                    <span dir="ltr">-{formatCurrency(newLinesDiscount)}</span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between">
                 <span className="text-fleet-ink">{t("mys_invoice_subtotal_label")}</span>
                 <span dir="ltr">{formatCurrency(newLinesSubtotal)}</span>
@@ -1068,19 +1124,20 @@ export function MysInvoicesManager({
                       </div>
                     ) : (
                       <div className="flex flex-col gap-2 border-t border-fleet-border pt-3">
-                        <div className="hidden text-2xs font-medium text-fleet-ink sm:grid sm:grid-cols-12 sm:gap-2">
+                        <div className="hidden text-2xs font-medium text-fleet-ink sm:grid sm:grid-cols-16 sm:gap-2">
                           <div className="sm:col-span-1" />
                           <div className="sm:col-span-4">{t("mys_invoice_line_item_label")}</div>
                           <div className="sm:col-span-2">{t("quantity_label")}</div>
                           <div className="sm:col-span-2">{t("unit_price_label")}</div>
-                          <div className="sm:col-span-2">{t("mys_vat_percent_label")}</div>
-                          <div className="sm:col-span-1 sm:text-end">{t("line_total_label")}</div>
+                          <div className="sm:col-span-2">{t("mys_discount_percent_label")}</div>
+              <div className="sm:col-span-2">{t("mys_vat_percent_label")}</div>
+                          <div className="sm:col-span-3 sm:text-end">{t("line_total_label")}</div>
                         </div>
                         <div ref={editLinesContainerRef} className="flex flex-col gap-2">
                           {editLines.map((line, index) => (
                             <div
                               key={line.id ?? `new-${index}`}
-                              className={`flex flex-col gap-2 rounded-lg bg-fleet-paper p-2.5 sm:grid sm:grid-cols-12 sm:items-center sm:gap-2 sm:rounded-none sm:bg-transparent sm:p-0 ${
+                              className={`flex flex-col gap-2 rounded-lg bg-fleet-paper p-2.5 sm:grid sm:grid-cols-16 sm:items-center sm:gap-2 sm:rounded-none sm:bg-transparent sm:p-0 ${
                                 editDraggingIndex === index ? "opacity-50" : ""
                               }`}
                             >
@@ -1128,16 +1185,31 @@ export function MysInvoicesManager({
                                   type="number"
                                   step="0.1"
                                   min="0"
+                                  max="100"
+                                  value={line.discountPercent}
+                                  onChange={(e) => updateEditLine(index, { discountPercent: e.target.value })}
+                                  onWheel={(e) => e.currentTarget.blur()}
+                                  placeholder="0"
+                                  aria-label={t("mys_discount_percent_label")}
+                                  className={`${INPUT_CLASS_COMPACT} min-w-0 flex-1`}
+                                />
+                                <span className="shrink-0 text-xs text-fleet-ink">%</span>
+                              </div>
+                              <div className="flex items-center gap-1 sm:col-span-2">
+                                <input
+                                  type="number"
+                                  step="0.1"
+                                  min="0"
                                   value={line.vatPercent}
                                   onChange={(e) => updateEditLine(index, { vatPercent: e.target.value })}
                                   onWheel={(e) => e.currentTarget.blur()}
                                   placeholder="0"
                                   aria-label={t("mys_vat_percent_label")}
-                                  className={INPUT_CLASS_COMPACT}
+                                  className={`${INPUT_CLASS_COMPACT} min-w-0 flex-1`}
                                 />
                                 <span className="shrink-0 text-xs text-fleet-ink">%</span>
                               </div>
-                              <div className="flex items-center justify-between gap-2 sm:col-span-1 sm:justify-end">
+                              <div className="flex items-center justify-between gap-2 sm:col-span-3 sm:justify-end">
                                 <span className="text-xs font-bold text-fleet-navy sm:hidden">{t("line_total_label")}</span>
                                 <span className="text-xs font-bold text-fleet-navy" dir="ltr">
                                   {formatCurrency(draftLineAmount(line))}
@@ -1161,6 +1233,18 @@ export function MysInvoicesManager({
                         </button>
                         <div className="flex flex-col gap-2 text-xs">
                           <div className="flex flex-col gap-0.5 rounded-lg bg-fleet-paper px-3 py-2">
+                            {editLinesDiscount > 0 && (
+                              <>
+                                <div className="flex justify-between">
+                                  <span className="text-fleet-ink">{t("mys_invoice_subtotal_before_discount_label")}</span>
+                                  <span dir="ltr">{formatCurrency(editLinesGross)}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-fleet-ink">{t("mys_invoice_discount_label")}</span>
+                                  <span dir="ltr">-{formatCurrency(editLinesDiscount)}</span>
+                                </div>
+                              </>
+                            )}
                             <div className="flex justify-between">
                               <span className="text-fleet-ink">{t("mys_invoice_subtotal_label")}</span>
                               <span dir="ltr">{formatCurrency(editLinesSubtotal)}</span>

@@ -1,5 +1,6 @@
 "use server";
 
+import { clampDiscountPercent, invoiceLineAmount } from "@/lib/invoice-lines";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireManagement } from "@/lib/auth";
@@ -1958,7 +1959,7 @@ export async function createMysInvoice({
   clientEmail: string | null;
   title: string;
   dueDate: string | null;
-  lines: { description: string; quantity: number; unitPrice: number; vatPercent: number }[];
+  lines: { description: string; quantity: number; unitPrice: number; vatPercent: number; discountPercent?: number }[];
   asProforma?: boolean;
 }) {
   const profile = await requireManagement();
@@ -1969,11 +1970,14 @@ export async function createMysInvoice({
       const quantity = Number(l.quantity) || 0;
       const unitPrice = Number(l.unitPrice) || 0;
       const vatPercent = Number(l.vatPercent) || 0;
-      const amount = round2(quantity * unitPrice);
+      const discountPercent = clampDiscountPercent(l.discountPercent);
+      // The line's amount is the NET figure, after its discount.
+      const amount = invoiceLineAmount(quantity, unitPrice, discountPercent);
       return {
         description: l.description.trim(),
         quantity,
         unitPrice,
+        discountPercent,
         amount,
         vatPercent,
         vatAmount: round2(amount * (vatPercent / 100)),
@@ -2011,6 +2015,9 @@ export async function createMysInvoice({
       quantity: l.quantity,
       unit_price: l.unitPrice,
       amount: l.amount,
+      // discount_percent needs 0141_mys_invoice_line_discount.sql; a line with
+      // no discount never sends it.
+      ...(l.discountPercent > 0 ? { discount_percent: l.discountPercent } : {}),
       vat_percent: l.vatPercent,
       vat_amount: l.vatAmount,
       sort_order: index,
@@ -2136,10 +2143,13 @@ export async function updateMysInvoiceLine(lineId: string, formData: FormData) {
   let amount: number;
   let quantity = line.quantity;
   let unitPrice = line.unit_price;
+  // Only sent by the full edit panel, and only for a line that has (or just had)
+  // a discount; absent means the line's discount is left as it is.
+  const discountPercent = clampDiscountPercent(formData.get("discount_percent") as string | null);
   if (formData.has("quantity")) {
     quantity = Number(formData.get("quantity") ?? 0);
     unitPrice = Number(formData.get("unit_price") ?? 0);
-    amount = round2(quantity * unitPrice);
+    amount = invoiceLineAmount(quantity, unitPrice, discountPercent);
   } else {
     amount = Number(formData.get("amount") ?? 0);
   }
@@ -2152,6 +2162,9 @@ export async function updateMysInvoiceLine(lineId: string, formData: FormData) {
       quantity,
       unit_price: unitPrice,
       amount,
+      // Written when the panel sent it (including back to 0 when a discount is
+      // removed). Needs 0141_mys_invoice_line_discount.sql.
+      ...(formData.has("quantity") && formData.has("discount_percent") ? { discount_percent: discountPercent } : {}),
       vat_percent: vatPercent,
       vat_amount: vatAmount,
       ...(formData.has("sort_order") ? { sort_order: Number(formData.get("sort_order")) } : {}),
@@ -2263,7 +2276,8 @@ export async function addMysInvoiceLine(invoiceId: string, formData: FormData): 
   const unitPrice = Number(formData.get("unit_price") ?? 0);
   const vatPercent = Number(formData.get("vat_percent") ?? 0);
   if (!description || quantity <= 0) return undefined;
-  const amount = round2(quantity * unitPrice);
+  const discountPercent = clampDiscountPercent(formData.get("discount_percent") as string | null);
+  const amount = invoiceLineAmount(quantity, unitPrice, discountPercent);
   const vatAmount = round2(amount * (vatPercent / 100));
 
   const { error: lineError } = await supabase.from("mys_invoice_lines").insert({
@@ -2272,6 +2286,7 @@ export async function addMysInvoiceLine(invoiceId: string, formData: FormData): 
     quantity,
     unit_price: unitPrice,
     amount,
+    ...(discountPercent > 0 ? { discount_percent: discountPercent } : {}),
     vat_percent: vatPercent,
     vat_amount: vatAmount,
     ...(formData.has("sort_order") ? { sort_order: Number(formData.get("sort_order")) } : {}),

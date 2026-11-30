@@ -1131,6 +1131,9 @@ export type MysInvoiceLine = {
   // set) always has quantity 1. See 0100_mys_invoice_line_quantity_price.sql.
   quantity: number;
   unit_price: number;
+  // Discount (0-100) given on this line; `amount` is already the net figure after
+  // it. Absent until 0141_mys_invoice_line_discount.sql is applied.
+  discount_percent?: number;
   amount: number;
   vat_percent: number;
   vat_amount: number;
