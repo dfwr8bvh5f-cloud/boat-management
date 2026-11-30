@@ -4,8 +4,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ReportKpiCard } from "@/components/report-kpi-card";
 import { MysManagementFeeReminder } from "@/components/mys-management-fee-reminder";
-import { MysManagementFeeTemplatesButton } from "@/components/mys-management-fee-templates-panel";
-import { MysAddNewMenu } from "@/components/mys-add-new-menu";
+import { MysRecurringChargesLink } from "@/components/mys-recurring-charges-link";
 import { getTranslator } from "@/lib/i18n/locale";
 import { thisMonthYearBounds, todayLocalISO } from "@/lib/date-format";
 import { formatCurrency } from "@/lib/money";
@@ -27,7 +26,6 @@ export default async function MysDashboardPage() {
     { data: incomeThisYear },
     openDebts,
     { data: feeTemplates },
-    { data: allBoats },
   ] = await Promise.all([
     supabase
       .from("mys_expenses")
@@ -47,8 +45,6 @@ export default async function MysDashboardPage() {
     // locally below) - batched into this same round-trip instead of
     // running as its own sequential await afterwards.
     supabase.from("mys_management_fee_templates").select("*").order("created_at"),
-    // For the Add new window's boat picker.
-    supabase.from("boats").select("id, name").order("name"),
   ]);
 
   const sum = (rows: { amount: number }[] | null) => (rows ?? []).reduce((s, r) => s + r.amount, 0);
@@ -127,34 +123,10 @@ export default async function MysDashboardPage() {
     (otherDebtsByBoatId[boatId] ??= []).push({ kind: "ad_hoc", id: c.id, description: c.description, amount: c.amount });
   }
 
-  // Add new / Edit existing charges live inside the "time to charge" frame
-  // while it is shown; with nothing due (no frame) they stay in the title row.
+  // The recurring-charges pencil lives inside the "time to charge" frame
+  // while it is shown; with nothing due (no frame) it stays in the title row.
   const reminderVisible = dueManagementFees.length > 0;
-  const pageActions = (
-    <>
-      <MysManagementFeeTemplatesButton
-        templates={(feeTemplates ?? []).map((tpl) => ({
-          id: tpl.id,
-          boat_id: tpl.boat_id,
-          last_handled_period: tpl.last_handled_period,
-          created_at: tpl.created_at,
-          amount: tpl.amount,
-          charge_label: tpl.charge_label,
-          frequency: tpl.frequency,
-          trigger_day: tpl.trigger_day,
-          trigger_month: tpl.trigger_month ?? null,
-          active: tpl.active,
-          boatName: boatNameById.get(tpl.boat_id) ?? "",
-        }))}
-        locale={locale}
-      />
-      <MysAddNewMenu
-        locale={locale}
-        boats={allBoats ?? []}
-        chargeLabels={[...new Set((feeTemplates ?? []).map((tpl) => tpl.charge_label))]}
-      />
-    </>
-  );
+  const pageActions = <MysRecurringChargesLink locale={locale} />;
 
   return (
     <div className="flex flex-col gap-6">

@@ -4,8 +4,13 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireManagement } from "@/lib/auth";
 import { todayLocalISO } from "@/lib/date-format";
-import { convertHandledPeriod, currentPeriodFor, handledPeriodBeforeStart } from "@/lib/mys-management-fees";
+import { convertHandledPeriod, currentPeriodFor } from "@/lib/mys-management-fees";
 import type { MysManagementFeeTemplate, PaymentMethod } from "@/lib/types/database";
+
+function isValidISODate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  return !Number.isNaN(new Date(`${value}T00:00:00`).getTime());
+}
 
 // Every action here re-asserts management itself via requireManagement
 // rather than trusting the page gate alone, same defense-in-depth every
@@ -29,11 +34,11 @@ export async function updateMysManagementFeeTemplateAmount(templateId: string, a
   revalidateManagementFees();
 }
 
-// "Add new" on the MYS dashboard: a new recurring charge for a fleet boat.
-// startDate is the first day it bills for - the first charge produced covers
-// the period containing it (see handledPeriodBeforeStart); nothing earlier is
-// ever offered. A boat can have one recurring charge per label (the table's
-// unique (boat_id, charge_label)).
+// A new recurring charge for a fleet boat (the "New recurring charge" form on
+// the Recurring charges page). startDate (optional) is the earliest date a charge
+// can be scheduled - the frequency and billing day still decide the actual
+// dates (see nextManagementFee). A boat can have one recurring charge per label
+// (the table's unique (boat_id, charge_label)).
 export async function createMysManagementFeeTemplate(input: {
   boatId: string;
   chargeLabel: string;
@@ -41,7 +46,7 @@ export async function createMysManagementFeeTemplate(input: {
   frequency: "monthly" | "quarterly" | "yearly";
   triggerDay: number | null;
   triggerMonth: number | null;
-  startDate: string;
+  startDate: string | null;
 }): Promise<{ error: string } | undefined> {
   const profile = await requireManagement();
   const supabase = await createClient();
@@ -59,8 +64,7 @@ export async function createMysManagementFeeTemplate(input: {
       return { error: "A yearly charge needs a billing month" };
     }
   }
-  const start = /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? new Date(`${startDate}T00:00:00`) : null;
-  if (!start || Number.isNaN(start.getTime())) return { error: "Enter a start date" };
+  if (startDate != null && !isValidISODate(startDate)) return { error: "Invalid start date" };
 
   const { error } = await supabase.from("mys_management_fee_templates").insert({
     boat_id: boatId,
@@ -69,7 +73,9 @@ export async function createMysManagementFeeTemplate(input: {
     frequency,
     trigger_day: triggerDay,
     trigger_month: frequency === "yearly" ? triggerMonth : null,
-    last_handled_period: handledPeriodBeforeStart({ frequency, trigger_day: triggerDay, trigger_month: triggerMonth }, start),
+    // start_date only exists once 0140_mys_management_fee_start_date.sql is
+    // applied; a rule without one never sends it.
+    ...(startDate ? { start_date: startDate } : {}),
     active: true,
     created_by: profile.id,
   });
@@ -93,13 +99,21 @@ export async function createMysManagementFeeTemplate(input: {
 // offered again and nothing after it is skipped.
 export async function updateMysManagementFeeTemplateSchedule(
   templateId: string,
-  input: { amount: number; frequency: "monthly" | "quarterly" | "yearly"; triggerDay: number | null; triggerMonth: number | null }
+  input: {
+    amount: number;
+    frequency: "monthly" | "quarterly" | "yearly";
+    triggerDay: number | null;
+    triggerMonth: number | null;
+    // Omit to leave the saved start date alone; null clears it.
+    startDate?: string | null;
+  }
 ): Promise<{ error: string } | undefined> {
   await requireManagement();
   const supabase = await createClient();
 
-  const { amount, frequency, triggerDay, triggerMonth } = input;
+  const { amount, frequency, triggerDay, triggerMonth, startDate } = input;
   if (!Number.isFinite(amount) || amount < 0) return { error: "Invalid amount" };
+  if (startDate != null && !isValidISODate(startDate)) return { error: "Invalid start date" };
   if (frequency !== "monthly" && frequency !== "quarterly" && frequency !== "yearly") return { error: "Invalid frequency" };
   if (triggerDay != null && (!Number.isInteger(triggerDay) || triggerDay < 1 || triggerDay > 31)) return { error: "Invalid billing day" };
   if (frequency === "yearly") {
@@ -125,6 +139,8 @@ export async function updateMysManagementFeeTemplateSchedule(
   // trigger_month only exists once 0139_mys_management_fee_yearly.sql is
   // applied; leave it out of monthly/quarterly saves so those work without it.
   if (frequency === "yearly") update.trigger_month = triggerMonth;
+  // Likewise start_date needs 0140; only touched when the caller changed it.
+  if (startDate !== undefined) update.start_date = startDate;
 
   const { error } = await supabase.from("mys_management_fee_templates").update(update).eq("id", templateId);
   if (error) {

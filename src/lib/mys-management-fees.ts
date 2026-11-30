@@ -40,7 +40,7 @@ type FeeTemplateInput = Pick<
   | "last_handled_period"
   | "active"
   | "created_at"
-> & { trigger_month?: number | null };
+> & { trigger_month?: number | null; start_date?: string | null };
 
 // A chosen day-of-month (1-31) never overflows into the next month: "31" in
 // April or February means that month's last day.
@@ -139,7 +139,36 @@ export function convertHandledPeriod(
 // to its own creation date rather than "today" - so the very first
 // reminder stays fixed and keeps showing (doesn't silently jump forward or
 // vanish) no matter how many months pass before she acts on it.
-function firstCandidatePeriod(
+type CandidateInput = Pick<
+  FeeTemplateInput,
+  "last_handled_period" | "created_at" | "frequency" | "trigger_day" | "trigger_month" | "start_date"
+>;
+
+function triggerDateOf(period: string, template: CandidateInput): Date {
+  if (template.frequency === "yearly") return yearlyTriggerDateFor(period, template);
+  if (template.frequency === "quarterly") return quarterlyTriggerDateFor(period, template);
+  return monthlyTriggerDateFor(period, template);
+}
+
+function nextPeriodOf(period: string, frequency: CandidateInput["frequency"]): string {
+  if (frequency === "yearly") return String(Number(period) + 1);
+  return frequency === "quarterly" ? nextQuarterPeriod(period) : nextMonthPeriod(period);
+}
+
+// The first period to offer: the one right after the last handled (or after
+// creation), moved forward - never back - past every period whose due date
+// falls before the rule's start_date. The frequency and billing day still
+// decide the actual due dates; start_date only sets the earliest one.
+function firstCandidatePeriod(template: CandidateInput): string {
+  let period = baseCandidatePeriod(template);
+  if (!template.start_date) return period;
+  const [y, m, d] = template.start_date.split("-").map(Number);
+  const start = new Date(y, m - 1, d);
+  for (let i = 0; i < 1200 && triggerDateOf(period, template) < start; i++) period = nextPeriodOf(period, template.frequency);
+  return period;
+}
+
+function baseCandidatePeriod(
   template: Pick<FeeTemplateInput, "last_handled_period" | "created_at" | "frequency" | "trigger_day" | "trigger_month">
 ): string {
   if (template.frequency === "yearly") {
@@ -221,28 +250,4 @@ export function computeDueManagementFee(template: FeeTemplateInput, today: Date)
     description: next.description,
     period: next.period,
   };
-}
-
-// For a new recurring charge with a chosen start date: the last_handled_period
-// to store so that the FIRST charge it produces is the one for the period that
-// contains the start date (a start date on 15 Jan bills January; a yearly
-// charge bills the start date's year, or the next one if its billing date in
-// that year has already gone by). Billing is ahead, so that first charge is
-// due before the period begins - possibly immediately, when the start date is
-// near. Never offers an earlier period.
-export function handledPeriodBeforeStart(
-  template: Pick<FeeTemplateInput, "frequency" | "trigger_day" | "trigger_month">,
-  startDate: Date
-): string {
-  if (template.frequency === "yearly") {
-    const year = startDate.getFullYear();
-    const first = yearlyTriggerDateFor(String(year), template) >= startDate ? year : year + 1;
-    return String(first - 1);
-  }
-  if (template.frequency === "quarterly") {
-    const [y, q] = quarterPeriodOf(startDate).split("-Q").map(Number);
-    return q === 1 ? `${y - 1}-Q4` : `${y}-Q${q - 1}`;
-  }
-  const [y, m] = monthPeriodOf(startDate).split("-").map(Number);
-  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
 }
