@@ -2788,6 +2788,7 @@ export async function addMysInvoicePayment(
         .update({ status: "paid", paid_date: latestPaidDate })
         .eq("id", invoiceId);
       if (statusError) throw new Error(statusError.message);
+      await fillPaidInvoiceExpensePaymentMethod(supabase, invoiceId);
     }
 
     if (linkedIncomeId) {
@@ -2836,6 +2837,31 @@ export async function addMysInvoicePayment(
 // payment has been recorded against it - proceeding then would make
 // already-received money vanish from tracking instead of just undoing debts
 // that were never actually paid.
+// When an invoice becomes fully paid, the boat expenses it billed (expenses
+// attached to it via mys_invoice_id) get the payment method of the payment that
+// settled it - the boat has repaid MYS by that method. Without this such an
+// expense stayed in the boat's "pending (incomplete)" list (no payment method)
+// even though its invoice was paid, and never counted in the boat's balance.
+// Same rule as syncMysDebtSettledStatus for debts paid directly: the latest
+// recorded payment's method, and never overwriting a method already set.
+async function fillPaidInvoiceExpensePaymentMethod(supabase: Awaited<ReturnType<typeof createClient>>, invoiceId: string) {
+  const { data: payments } = await supabase
+    .from("mys_invoice_payments")
+    .select("payment_method, paid_date")
+    .eq("invoice_id", invoiceId)
+    .not("payment_method", "is", null);
+  const latest = [...(payments ?? [])].sort((a, b) => (a.paid_date < b.paid_date ? 1 : -1))[0];
+  if (!latest?.payment_method) return;
+  const { error } = await supabase
+    .from("expenses")
+    .update({ payment_method: latest.payment_method })
+    .eq("mys_invoice_id", invoiceId)
+    .eq("paid_by", "management")
+    .eq("is_payment_plan", false)
+    .is("payment_method", null);
+  if (error) console.error("fillPaidInvoiceExpensePaymentMethod: failed to fill payment method", invoiceId, error.message);
+}
+
 // Recomputes an invoice's paid/sent status from its actual recorded
 // payments. addMysInvoicePayment already does the one-way "sum reached the
 // total -> mark paid" check inline; this also covers the reverse -
@@ -2858,6 +2884,7 @@ async function syncMysInvoicePaidStatus(supabase: Awaited<ReturnType<typeof crea
       .from("mys_invoices")
       .update({ status: "paid", paid_date: latestPaidDate || null })
       .eq("id", invoiceId);
+    await fillPaidInvoiceExpensePaymentMethod(supabase, invoiceId);
   } else if (totalPaid < total && invoice.status === "paid") {
     await supabase.from("mys_invoices").update({ status: "sent", paid_date: null }).eq("id", invoiceId);
   }

@@ -127,8 +127,6 @@ export function MysRecurringChargesManager({
         </div>
       )}
 
-      <p className="text-xs text-fleet-ink">{t("mys_fee_templates_amount_hint")}</p>
-
       {templates.length === 0 && <p className="text-sm text-fleet-ink">{t("mys_fee_templates_empty")}</p>}
 
       <div className="flex flex-col gap-1.5">
