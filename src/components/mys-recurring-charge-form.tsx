@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRefreshTransition } from "@/lib/hooks/use-refresh-transition";
 import { createMysManagementFeeTemplate, updateMysManagementFeeTemplateSchedule } from "@/lib/actions/mys-management-fees";
+import { ActiveSwitch } from "@/components/active-switch";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/custom-select";
 import { DateInput } from "@/components/date-input";
@@ -207,16 +208,24 @@ export function MysRecurringChargeForm({
       </div>
       <p className="-mt-1 text-2xs text-fleet-ink">{t("mys_fee_start_hint")}</p>
 
+      {editing && (
+        <div className="flex flex-col gap-1">
+          <label className="text-xs text-fleet-ink">{t("status_word")}</label>
+          <ActiveSwitch
+            active={editing.active}
+            onToggle={() => onToggleActive(editing)}
+            activeLabel={t("mys_fee_status_active")}
+            inactiveLabel={t("mys_fee_status_stopped")}
+            disabled={saving}
+          />
+        </div>
+      )}
+
       {error && <p className="text-xs text-fleet-coral-text">{error}</p>}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex gap-2">
         <Button variant="secondary" className="flex-1" onClick={onClose}>
           {t("close_word")}
         </Button>
-        {editing && (
-          <Button variant="secondary" className="flex-1" disabled={saving} onClick={() => onToggleActive(editing)}>
-            {editing.active ? t("mys_fee_template_stop") : t("mys_fee_template_resume")}
-          </Button>
-        )}
         <Button className="flex-1" disabled={saved || !canSave} loading={saving} onClick={save}>
           {saved ? <span className="flex animate-pop-in items-center gap-2">{t("saved_word")}</span> : t("save_word")}
         </Button>

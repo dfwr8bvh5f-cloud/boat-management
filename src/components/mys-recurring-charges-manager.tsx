@@ -70,6 +70,15 @@ export function MysRecurringChargesManager({
     }
   };
 
+  // A to Z by boat name (then by what the charge is for); boats whose billing
+  // is stopped go to the end, in the same order.
+  const sortedTemplates = [...templates].sort(
+    (a, b) =>
+      Number(!a.active) - Number(!b.active) ||
+      a.boatName.localeCompare(b.boatName, "en", { sensitivity: "base" }) ||
+      a.charge_label.localeCompare(b.charge_label, "en", { sensitivity: "base" })
+  );
+
   const scheduleText = (tpl: FeeTemplateRow) => {
     const frequency = frequencyOptions.find((o) => o.value === tpl.frequency)?.label ?? tpl.frequency;
     if (tpl.frequency === "yearly") {
@@ -123,7 +132,7 @@ export function MysRecurringChargesManager({
       {templates.length === 0 && <p className="text-sm text-fleet-ink">{t("mys_fee_templates_empty")}</p>}
 
       <div className="flex flex-col gap-1.5">
-        {templates.map((tpl) => (
+        {sortedTemplates.map((tpl) => (
           <div
             key={tpl.id}
             className={`flex flex-nowrap items-center gap-1.5 rounded-xl border border-fleet-border bg-white p-3 sm:gap-3 ${tpl.active ? "" : "opacity-70"}`}
