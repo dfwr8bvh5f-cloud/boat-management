@@ -1,5 +1,6 @@
 "use client";
 
+import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { forwardRef, useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -7,7 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRefreshTransition } from "@/lib/hooks/use-refresh-transition";
 import { Virtuoso } from "react-virtuoso";
-import { AlertTriangle, Archive, ArrowLeftRight, Camera, Check, CheckCircle2, ChevronDown, ChevronUp, Clock, Download, Filter, Info, Layers, ListChecks, Lock, Paperclip, Pencil, Plus, Printer, ReceiptEuro, Repeat, RotateCcw, Scale, Search, ShieldCheck, Sparkles, Trash2, X } from "lucide-react";
+import { AlertTriangle, Archive, ArrowLeftRight, Camera, Check, CheckCircle2, ChevronDown, ChevronUp, Clock, Download, Filter, Info, Layers, ListChecks, Lock, Paperclip, Pencil, Plus, Printer, ReceiptEuro, Repeat, RotateCcw, Scale, Search, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import {
   createExpense,
   createExpenseUploadUrl,
@@ -292,10 +293,10 @@ const PlanPaymentsSection = forwardRef<
                 )}
                 <Button
                   iconOnly
-                  variant="text"
+                  variant="ghost"
                   size="compact"
                   aria-label={t("edit_word")}
-                  className="!h-auto !w-auto !p-0 !text-fleet-ink hover:!text-fleet-navy hover:!no-underline"
+                  className="!h-auto !w-auto !p-0"
                   onClick={() => startEditPayment(p)}
                 >
                   <Pencil size={14} />
@@ -1992,10 +1993,9 @@ export function ExpensesManager({
             canAdd && (
               <Button
                 iconOnly
-                variant="text"
+                variant="ghost"
                 size="compact"
                 aria-label={t("edit_word")}
-                className="!h-8 !w-8 !text-fleet-ink hover:!text-fleet-navy hover:!no-underline"
                 onClick={() => startEdit(e)}
               >
                 <Pencil size={14} className="h-3.5 w-3.5" />
@@ -2070,15 +2070,7 @@ export function ExpensesManager({
               </Button>
             )}
             <Button onClick={startNew}>
-              {showForm ? (
-                <>
-                  <X size={14} /> {t("close_word")}
-                </>
-              ) : (
-                <>
-                  <Plus size={14} /> {t("add_expense")}
-                </>
-              )}
+              <AddToggleLabel open={showForm} label={t("add_expense")} closeLabel={t("close_word")} />
             </Button>
           </div>
         )}
@@ -2157,9 +2149,9 @@ export function ExpensesManager({
               {(e.receiptUrl || e.photoUrl) && (
                 <Button
                   iconOnly
-                  variant="text"
+                  variant="ghost"
                   aria-label={t("view_receipt")}
-                  className="shrink-0 !text-fleet-ink hover:!text-fleet-teal hover:!no-underline"
+                  className="shrink-0"
                   onClick={() => openDocument((e.receiptUrl ?? e.photoUrl)!)}
                 >
                   <ReceiptEuro size={14} />
@@ -2169,10 +2161,9 @@ export function ExpensesManager({
                 <Button
                   type="submit"
                   iconOnly
-                  variant="text"
+                  variant="ghost"
                   title={t("recon_unarchive_record")}
                   aria-label={t("recon_unarchive_record")}
-                  className="!text-fleet-ink hover:!text-fleet-teal hover:!no-underline"
                 >
                   <ArrowLeftRight size={14} />
                 </Button>
@@ -2330,7 +2321,6 @@ export function ExpensesManager({
               {selectedReceiptFiles.length > 0 && (
                 <Button
                   size="compact"
-                  className="!bg-fleet-navy"
                   disabled={downloadingFiles}
                   onClick={() => downloadSelectedFiles(selectedReceiptFiles, "expenses.zip")}
                 >

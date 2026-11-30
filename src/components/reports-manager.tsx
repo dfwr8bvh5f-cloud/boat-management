@@ -158,7 +158,6 @@ export function ReportsManager({
           ) : (
             <Button
               loading={busy}
-              className="!bg-fleet-navy"
               onClick={async () => {
                 setBusy(true);
                 try {

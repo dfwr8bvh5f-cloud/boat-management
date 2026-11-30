@@ -124,9 +124,8 @@ export function IncomesList({
             {canEdit && (
               <Button
                 iconOnly
-                variant="text"
+                variant="ghost"
                 aria-label={t("edit_word")}
-                className="!text-fleet-ink hover:!text-fleet-teal hover:!no-underline"
                 onClick={() => setEditingId(i.id)}
               >
                 <Pencil size={16} />

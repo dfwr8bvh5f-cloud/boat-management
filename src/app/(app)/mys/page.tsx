@@ -26,6 +26,8 @@ export default async function MysDashboardPage() {
     { data: incomeThisYear },
     openDebts,
     { data: feeTemplates },
+    { data: allBoats },
+    { data: mysClients },
   ] = await Promise.all([
     supabase
       .from("mys_expenses")
@@ -45,6 +47,10 @@ export default async function MysDashboardPage() {
     // locally below) - batched into this same round-trip instead of
     // running as its own sequential await afterwards.
     supabase.from("mys_management_fee_templates").select("*").order("created_at"),
+    // For the Add client picker: the same boats + clients universe the
+    // invoice/income/debts client pickers use.
+    supabase.from("boats").select("name").order("name"),
+    supabase.from("mys_clients").select("name").order("name"),
   ]);
 
   const sum = (rows: { amount: number }[] | null) => (rows ?? []).reduce((s, r) => s + r.amount, 0);
@@ -123,24 +129,35 @@ export default async function MysDashboardPage() {
     (otherDebtsByBoatId[boatId] ??= []).push({ kind: "ad_hoc", id: c.id, description: c.description, amount: c.amount });
   }
 
+  // Add new / Edit existing charges live inside the "time to charge" frame
+  // while it is shown; with nothing due (no frame) they stay in the title row.
+  const reminderVisible = dueManagementFees.length > 0;
+  const pageActions = (
+    <>
+      <MysManagementFeeTemplatesButton
+        templates={(feeTemplates ?? []).map((tpl) => ({
+          id: tpl.id,
+          amount: tpl.amount,
+          charge_label: tpl.charge_label,
+          frequency: tpl.frequency,
+          active: tpl.active,
+          boatName: boatNameById.get(tpl.boat_id) ?? "",
+        }))}
+        locale={locale}
+      />
+      <MysAddNewMenu
+        locale={locale}
+        boatNames={(allBoats ?? []).map((b) => b.name)}
+        clientNames={(mysClients ?? []).map((c) => c.name)}
+      />
+    </>
+  );
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("mys_dashboard_title")}</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <MysAddNewMenu locale={locale} />
-          <MysManagementFeeTemplatesButton
-            templates={(feeTemplates ?? []).map((tpl) => ({
-              id: tpl.id,
-              amount: tpl.amount,
-              charge_label: tpl.charge_label,
-              frequency: tpl.frequency,
-              active: tpl.active,
-              boatName: boatNameById.get(tpl.boat_id) ?? "",
-            }))}
-            locale={locale}
-          />
-        </div>
+        {!reminderVisible && <div className="flex flex-wrap items-center gap-2">{pageActions}</div>}
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -175,7 +192,12 @@ export default async function MysDashboardPage() {
         <ReportKpiCard label={t("mys_outstanding_debts")} value={formatCurrency(outstandingDebtsTotal)} tone="neutral" href="/mys/debts" compact />
       </div>
 
-      <MysManagementFeeReminder dueRows={dueManagementFees} otherDebtsByBoatId={otherDebtsByBoatId} locale={locale} />
+      <MysManagementFeeReminder
+        dueRows={dueManagementFees}
+        otherDebtsByBoatId={otherDebtsByBoatId}
+        locale={locale}
+        actions={reminderVisible ? pageActions : undefined}
+      />
     </div>
   );
 }

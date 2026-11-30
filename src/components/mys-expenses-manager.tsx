@@ -1,29 +1,12 @@
 "use client";
 
+import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { CloseButton } from "@/components/close-button";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useRefreshTransition } from "@/lib/hooks/use-refresh-transition";
 import { Virtuoso } from "react-virtuoso";
-import {
-  ArrowLeftRight,
-  Archive,
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Download,
-  Filter,
-  Info,
-  Layers,
-  ListChecks,
-  Plus,
-  ReceiptEuro,
-  Repeat,
-  Search,
-  Sparkles,
-  Trash2,
-  X,
-} from "lucide-react";
+import { ArrowLeftRight, Archive, ChevronDown, ChevronUp, Clock, Download, Filter, Info, Layers, ListChecks, Plus, ReceiptEuro, Repeat, Search, Sparkles, Trash2 } from "lucide-react";
 import {
   createMysExpense,
   createMysExpensePaymentPlan,
@@ -1298,15 +1281,7 @@ export function MysExpensesManager({
       <div className="flex items-center justify-between">
         <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("mys_expenses_title")}</h1>
         <Button onClick={() => (showForm ? closeForm() : startNew())}>
-          {showForm ? (
-            <>
-              <X size={14} /> {t("close_word")}
-            </>
-          ) : (
-            <>
-              <Plus size={14} /> {t("add_expense")}
-            </>
-          )}
+          <AddToggleLabel open={showForm} label={t("add_expense")} closeLabel={t("close_word")} />
         </Button>
       </div>
 

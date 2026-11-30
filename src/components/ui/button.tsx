@@ -17,8 +17,12 @@ import { DotsLoader } from "@/components/dots-loader";
 // the button, so every button gets the same in-flight treatment for free
 // instead of each call site hand-rolling its own pending state (as
 // ConfirmSubmitButton/ApproveSubmitButton used to do independently).
-export type ButtonVariant = "primary" | "secondary" | "text" | "destructive";
+export type ButtonVariant = "primary" | "secondary" | "text" | "ghost" | "destructive";
 export type ButtonSize = "default" | "compact";
+// Only meaningful for variant="ghost": the colour the quiet icon/row action
+// turns on hover (neutral = navy, danger = coral for delete/remove, success =
+// moss for approve/confirm).
+export type ButtonTone = "neutral" | "danger" | "success";
 
 const BASE_CLASS =
   "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg font-bold transition-transform active:scale-[0.97] disabled:opacity-60 disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fleet-teal/40 focus-visible:ring-offset-1";
@@ -31,31 +35,43 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   // the same lower-emphasis action and collapse into this one variant.
   text: "bg-transparent text-fleet-teal hover:underline disabled:hover:no-underline",
   destructive: "bg-fleet-coral text-white hover:opacity-90",
+  // Quiet row/icon action: grey at rest, takes its tone colour on hover. Replaces
+  // the ~45 `variant="text"` buttons that each overrode the colour with
+  // `!text-fleet-ink hover:!text-... hover:!no-underline`.
+  ghost: "bg-transparent text-fleet-ink",
+};
+
+const GHOST_TONE_CLASS: Record<ButtonTone, string> = {
+  neutral: "hover:text-fleet-navy",
+  danger: "hover:text-fleet-coral-text",
+  success: "hover:text-fleet-moss-text",
 };
 
 const SIZE_CLASS: Record<ButtonSize, string> = {
-  default: "px-4 py-2.5 text-sm",
+  default: "px-4 py-2.5 text-sm [&>svg]:h-4 [&>svg]:w-4",
   // Row-inline buttons (a table row's own action, a compact card footer) -
   // was previously a mix of py-2/py-1.5/h-9 with no fixed rule.
-  compact: "px-3 py-1.5 text-xs",
+  compact: "px-3 py-1.5 text-xs [&>svg]:h-3.5 [&>svg]:w-3.5",
 };
 
-// Two icon-only sizes only - collapsing the h-9/h-7/h-5 spread the audit
-// found into one documented pair: h-9 for a standalone row action, h-7 for
-// a dense table with many rows where h-9 would feel oversized.
+// Two icon-only sizes only, each the same height as the text button of the
+// same size so the two line up in one row: h-10 (= default text button, 40px)
+// for a standalone action, h-7 (= compact text button, 28px) for a dense table.
+// The icon itself is 16px (default) / 14px (compact) whatever its `size` prop.
 // Below the sm breakpoint an invisible 44x44px hit area (a centered
 // ::after) makes the icon easy to tap without making the row taller - the
 // visible button keeps its size.
 const ICON_ONLY_TAP_CLASS =
   "max-sm:relative max-sm:after:absolute max-sm:after:left-1/2 max-sm:after:top-1/2 max-sm:after:h-11 max-sm:after:w-11 max-sm:after:-translate-x-1/2 max-sm:after:-translate-y-1/2 max-sm:after:content-['']";
 const ICON_ONLY_SIZE_CLASS: Record<ButtonSize, string> = {
-  default: `h-9 w-9 p-0 ${ICON_ONLY_TAP_CLASS}`,
-  compact: `h-8 w-8 p-0 ${ICON_ONLY_TAP_CLASS}`,
+  default: `h-10 w-10 p-0 [&>svg]:h-4 [&>svg]:w-4 ${ICON_ONLY_TAP_CLASS}`,
+  compact: `h-7 w-7 p-0 [&>svg]:h-3.5 [&>svg]:w-3.5 ${ICON_ONLY_TAP_CLASS}`,
 };
 
 type CommonProps = {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  tone?: ButtonTone;
   loading?: boolean;
   className?: string;
 };
@@ -91,7 +107,7 @@ function containsLoader(node: React.ReactNode): boolean {
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = "primary", size = "default", loading: loadingProp = false, iconOnly = false, className, children, disabled, type = "button", ...rest },
+  { variant = "primary", size = "default", tone = "neutral", loading: loadingProp = false, iconOnly = false, className, children, disabled, type = "button", ...rest },
   ref,
 ) {
   // A submit button inside a <form action={...}> is locked and shows the
@@ -109,7 +125,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       type={type}
       disabled={disabled || loading}
-      className={`${BASE_CLASS} ${VARIANT_CLASS[variant]} ${sizeClass} ${className ?? ""}`}
+      className={`${BASE_CLASS} ${VARIANT_CLASS[variant]} ${variant === "ghost" ? GHOST_TONE_CLASS[tone] : ""} ${sizeClass} ${className ?? ""}`}
       {...rest}
     >
       {loading && iconOnly ? (

@@ -221,9 +221,9 @@ export function ExpenseApprovalCard({
         {!expense.is_payment_plan && (
           <Button
             iconOnly
-            variant="text"
+            variant="ghost"
             aria-label={t("edit_word")}
-            className="shrink-0 !text-fleet-ink hover:!text-fleet-navy hover:!no-underline"
+            className="shrink-0"
             onClick={() => setEditing((e) => !e)}
           >
             <Pencil size={16} />

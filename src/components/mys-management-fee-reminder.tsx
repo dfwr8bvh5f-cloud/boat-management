@@ -63,10 +63,14 @@ export function MysManagementFeeReminder({
   dueRows,
   otherDebtsByBoatId,
   locale,
+  actions,
 }: {
   dueRows: Row[];
   otherDebtsByBoatId: Record<string, OtherDebt[]>;
   locale: Locale;
+  // Page-level buttons (Add new / Edit existing charges) shown at the end of
+  // the frame's title row while the frame is on screen.
+  actions?: React.ReactNode;
 }) {
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate(locale, key, vars);
   const paymentLabels = getPaymentLabels(locale);
@@ -240,7 +244,10 @@ export function MysManagementFeeReminder({
 
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-fleet-brass bg-fleet-brass/10 p-3">
-      <div className="text-lg font-bold text-fleet-brass">{t("mys_management_fee_reminder_title")}</div>
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-lg font-bold text-fleet-brass">{t("mys_management_fee_reminder_title")}</div>
+        {actions && <div className="flex items-center gap-2">{actions}</div>}
+      </div>
 
       <div className="flex flex-col gap-2">
         {rows.map((r) => {
@@ -263,30 +270,27 @@ export function MysManagementFeeReminder({
                 <div className="flex shrink-0 items-center gap-1">
                   <Button
                     iconOnly
-                    variant="text"
+                    variant="ghost"
                     onClick={() => setEditingId(isEditing ? null : r.templateId)}
                     aria-label={t("edit_word")}
-                    className="text-fleet-ink hover:text-fleet-navy hover:no-underline"
                   >
                     <Pencil size={16} />
                   </Button>
                   <Button
                     iconOnly
-                    variant="text"
+                    variant="ghost" tone="success"
                     disabled={r.askingScope || confirmingId === r.templateId}
                     onClick={() => doAddOneToDebts(r)}
                     aria-label={t("mys_management_fee_add_to_debts_cta")}
                     title={t("mys_management_fee_add_to_debts_cta")}
-                    className="text-fleet-ink hover:text-fleet-moss-text hover:no-underline"
                   >
                     <Check size={16} />
                   </Button>
                   <Button
                     iconOnly
-                    variant="text"
+                    variant="ghost" tone="danger"
                     onClick={() => removeRow(r.templateId, r.period)}
                     aria-label={t("delete_word")}
-                    className="text-fleet-ink hover:text-fleet-coral-text hover:no-underline"
                   >
                     <Trash2 size={16} />
                   </Button>
@@ -355,11 +359,11 @@ export function MysManagementFeeReminder({
                           </div>
                           <Button
                             iconOnly
-                            variant="text"
+                            variant="ghost" tone="danger"
                             onClick={() => detachDebt(r.templateId, d)}
                             aria-label={t("remove_word")}
                             title={t("remove_word")}
-                            className="shrink-0 text-fleet-ink hover:text-fleet-coral-text hover:no-underline"
+                            className="shrink-0"
                           >
                             <Trash2 size={16} />
                           </Button>
@@ -388,11 +392,11 @@ export function MysManagementFeeReminder({
                           </div>
                           <Button
                             iconOnly
-                            variant="text"
+                            variant="ghost" tone="success"
                             onClick={() => attachDebt(r.templateId, d)}
                             aria-label={t("mys_attach_open_debt_add_cta")}
                             title={t("mys_attach_open_debt_add_cta")}
-                            className="shrink-0 text-fleet-ink hover:text-fleet-moss-text hover:no-underline"
+                            className="shrink-0"
                           >
                             <Plus size={16} />
                           </Button>

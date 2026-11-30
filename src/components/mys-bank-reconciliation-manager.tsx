@@ -30,7 +30,6 @@ import {
 } from "@/lib/actions/mys-bank-statement";
 import { createMysExpense, deleteMysExpense } from "@/lib/actions/mys";
 import { ConfirmPopup } from "@/components/confirm-popup";
-import { DotsLoader } from "@/components/dots-loader";
 import { UploadButton } from "@/components/upload-button";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/custom-select";
@@ -570,18 +569,16 @@ export function MysBankReconciliationManager({
                             autoFocus
                             className="min-w-0 flex-1 rounded border border-fleet-border bg-white px-1.5 py-1 text-xs outline-none focus:border-fleet-teal"
                           />
-                          <button
+                          <Button
                             type="submit"
-                            disabled={renamingFileId === f.id || renamedFileId === f.id}
+                            iconOnly
+                            size="compact"
+                            loading={renamingFileId === f.id}
+                            disabled={renamedFileId === f.id}
                             aria-label={t("save_word")}
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-fleet-teal text-white transition-transform hover:opacity-90 active:scale-[0.97] disabled:opacity-60 disabled:active:scale-100"
                           >
-                            {renamingFileId === f.id ? (
-                              <DotsLoader size="sm" />
-                            ) : (
-                              <CheckCircle2 size={14} className={renamedFileId === f.id ? "animate-pop-in" : undefined} />
-                            )}
-                          </button>
+                            <CheckCircle2 size={14} className={renamedFileId === f.id ? "animate-pop-in" : undefined} />
+                          </Button>
                           <CloseButton label={t("close_word")} onClick={() => setEditingFileId(null)} />
                         </form>
                       ) : (

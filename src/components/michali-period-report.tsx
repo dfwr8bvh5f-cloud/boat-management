@@ -374,10 +374,10 @@ export function MichaliPeriodReport({
                         ))}
                         <Button
                           iconOnly
-                          variant="text"
+                          variant="ghost" tone="danger"
                           size="compact"
                           aria-label={t("delete_word")}
-                          className="!h-auto !w-auto shrink-0 !p-0.5 !text-fleet-ink hover:!text-fleet-coral-text hover:!no-underline"
+                          className="!h-auto !w-auto shrink-0 !p-0.5"
                           onClick={() => removeExpenseFromReport(e.id)}
                         >
                           <Trash2 size={14} />
@@ -427,10 +427,10 @@ export function MichaliPeriodReport({
                       </span>
                       <Button
                         iconOnly
-                        variant="text"
+                        variant="ghost" tone="danger"
                         size="compact"
                         aria-label={t("delete_word")}
-                        className="!h-auto !w-auto !p-0.5 !text-fleet-ink hover:!text-fleet-coral-text hover:!no-underline"
+                        className="!h-auto !w-auto !p-0.5"
                         onClick={() => removeExpenseFromReport(e.id)}
                       >
                         <Trash2 size={14} />

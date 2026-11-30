@@ -60,13 +60,11 @@ export function MysManagementFeeTemplatesButton({ templates, locale }: { templat
 
   return (
     <>
-      {/* Icon-only (the label lives in aria-label/title); !h-10 !w-10 matches
-          the height of the default-size "Add new" button beside it. */}
+      {/* Icon-only: the label lives in aria-label/title. */}
       <Button
         type="button"
         variant="secondary"
         iconOnly
-        className="!h-10 !w-10"
         aria-label={t("mys_fee_templates_edit_cta")}
         title={t("mys_fee_templates_edit_cta")}
         onClick={() => setOpen(true)}

@@ -1,7 +1,8 @@
 "use client";
 
+import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useRef, useState } from "react";
-import { Upload, Plus, X } from "lucide-react";
+import { Upload } from "lucide-react";
 import { uploadDocument, createDocumentUploadUrl } from "@/lib/actions/documents";
 import { createClient } from "@/lib/supabase/client";
 import { DateInput } from "@/components/date-input";
@@ -65,15 +66,7 @@ export function DocumentUploadForm({ boatId, locale }: { boatId: string; locale:
     <div className="flex flex-col gap-4">
       <div className="flex justify-end">
         <Button type="button" variant="primary" onClick={() => setShowForm((s) => !s)}>
-          {showForm ? (
-            <>
-              <X size={14} /> {t("close_word")}
-            </>
-          ) : (
-            <>
-              <Plus size={14} /> {t("add_document")}
-            </>
-          )}
+          <AddToggleLabel open={showForm} label={t("add_document")} closeLabel={t("close_word")} />
         </Button>
       </div>
       {showForm && (

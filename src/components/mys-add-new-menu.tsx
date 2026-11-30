@@ -6,19 +6,26 @@ import { useRefreshTransition } from "@/lib/hooks/use-refresh-transition";
 import { createMysClient } from "@/lib/actions/mys";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/modal";
+import { CustomSelect } from "@/components/custom-select";
 import { translate } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/dictionaries";
 import { INPUT_CLASS_COMPACT } from "@/lib/ui-classes";
 
 // "Add new" on the MYS dashboard: a small menu so more "new ..." options can
 // be added later; today it offers one - a new client (same fields and server
-// action as the form on /mys/clients).
-export function MysAddNewMenu({ locale }: { locale: Locale }) {
+// action as the form on /mys/clients). The name is picked from the same
+// boats + clients list the invoice/income/debts pickers use (a fleet boat can
+// be turned into a client with its contact details), or typed as a new one;
+// a name that is already a client is refused instead of duplicated.
+const NEW_CLIENT_VALUE = "__new_client__";
+
+export function MysAddNewMenu({ locale, boatNames, clientNames }: { locale: Locale; boatNames: string[]; clientNames: string[] }) {
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
   const { startTransition, router } = useRefreshTransition();
   const [menuOpen, setMenuOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [name, setName] = useState("");
+  const [typingNew, setTypingNew] = useState(false);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [companyDetails, setCompanyDetails] = useState("");
@@ -40,11 +47,17 @@ export function MysAddNewMenu({ locale }: { locale: Locale }) {
   const closeForm = () => {
     setFormOpen(false);
     setName("");
+    setTypingNew(false);
     setEmail("");
     setPhone("");
     setCompanyDetails("");
     setError(null);
   };
+
+  const norm = (n: string) => n.trim().toLowerCase();
+  const clientNameSet = new Set(clientNames.map(norm));
+  const nameTaken = name.trim() !== "" && clientNameSet.has(norm(name));
+  const allNames = [...new Set([...boatNames, ...clientNames])].sort((a, b) => a.localeCompare(b));
 
   const save = async () => {
     setError(null);
@@ -81,7 +94,7 @@ export function MysAddNewMenu({ locale }: { locale: Locale }) {
         {menuOpen && (
           <div
             role="menu"
-            className="absolute bottom-full start-0 z-40 mb-1 min-w-[180px] rounded-xl border border-fleet-border bg-white p-1 shadow-lg"
+            className="absolute end-0 top-full z-40 mt-1 min-w-[180px] rounded-xl border border-fleet-border bg-white p-1 shadow-lg"
           >
             <button
               type="button"
@@ -104,7 +117,37 @@ export function MysAddNewMenu({ locale }: { locale: Locale }) {
             <h2 className="text-base font-bold text-fleet-navy">{t("mys_add_client")}</h2>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-fleet-ink">{t("mys_client_name_label")} *</label>
-              <input autoFocus value={name} onChange={(e) => setName(e.target.value)} className={INPUT_CLASS_COMPACT} />
+              <CustomSelect
+                value={typingNew ? NEW_CLIENT_VALUE : name}
+                onChange={(v) => {
+                  if (v === NEW_CLIENT_VALUE) {
+                    setTypingNew(true);
+                    setName("");
+                    return;
+                  }
+                  setTypingNew(false);
+                  setName(v);
+                }}
+                options={[
+                  { value: NEW_CLIENT_VALUE, label: t("mys_new_client_option") },
+                  ...allNames.map((n) => ({ value: n, label: n })),
+                ]}
+                placeholder={t("mys_client_select_placeholder")}
+                emphasizeEmpty
+                searchable
+                searchPlaceholder={t("mys_client_search_placeholder")}
+                className={INPUT_CLASS_COMPACT}
+              />
+              {typingNew && (
+                <input
+                  autoFocus
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={t("mys_client_name_label")}
+                  className={INPUT_CLASS_COMPACT}
+                />
+              )}
+              {nameTaken && <p className="text-xs text-fleet-coral-text">{t("mys_client_already_exists")}</p>}
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1">
@@ -131,7 +174,7 @@ export function MysAddNewMenu({ locale }: { locale: Locale }) {
               <Button variant="secondary" className="flex-1" onClick={closeForm}>
                 {t("close_word")}
               </Button>
-              <Button className="flex-1" disabled={saved || !name.trim()} loading={saving} onClick={save}>
+              <Button className="flex-1" disabled={saved || !name.trim() || nameTaken} loading={saving} onClick={save}>
                 {saved ? <span className="flex animate-pop-in items-center gap-2">{t("saved_word")}</span> : t("save_word")}
               </Button>
             </div>

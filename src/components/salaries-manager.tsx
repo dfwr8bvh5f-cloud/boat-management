@@ -905,24 +905,21 @@ function SalaryEditForm({
             </div>
           </div>
           <div className="flex gap-2">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="compact"
+              className="flex-1"
               onClick={() => {
                 setBonus("");
                 setBonusDescription("");
                 setAddingExtra(false);
               }}
-              className="flex-1 rounded-lg border border-fleet-border py-1.5 text-xs font-semibold text-fleet-ink"
             >
               {t("close_word")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAddingExtra(false)}
-              className="flex-1 rounded-lg bg-fleet-teal py-1.5 text-xs font-bold text-white"
-            >
+            </Button>
+            <Button size="compact" className="flex-1" onClick={() => setAddingExtra(false)}>
               {t("save_word")}
-            </button>
+            </Button>
           </div>
         </div>
       ) : bonus && Number(bonus) !== 0 ? (

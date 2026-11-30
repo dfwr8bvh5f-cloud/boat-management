@@ -722,10 +722,9 @@ export function BankReconciliationManager({
                     {canEdit && editingFileId !== f.id && (
                       <Button
                         iconOnly
-                        variant="text"
+                        variant="ghost"
                         aria-label={t("update_word")}
                         title={t("update_word")}
-                        className="!text-fleet-ink hover:!text-fleet-navy hover:!no-underline"
                         onClick={() => setEditingFileId(f.id)}
                       >
                         <Pencil size={14} />
@@ -734,10 +733,9 @@ export function BankReconciliationManager({
                     {f.url && canEdit && editingFileId !== f.id && (
                       <Button
                         iconOnly
-                        variant="text"
+                        variant="ghost"
                         aria-label={t("recon_rescan_statement")}
                         title={t("recon_rescan_statement")}
-                        className="!text-fleet-ink hover:!text-fleet-teal hover:!no-underline"
                         disabled={scanning || rescanningFileId === f.id}
                         onClick={() => rescanSavedFile(f)}
                       >
@@ -759,10 +757,9 @@ export function BankReconciliationManager({
                     {canEdit && editingFileId !== f.id && (
                       <Button
                         iconOnly
-                        variant="text"
+                        variant="ghost" tone="danger"
                         aria-label={t("delete_word")}
                         title={t("delete_word")}
-                        className="!text-fleet-ink hover:!text-fleet-coral-text hover:!no-underline"
                         disabled={deletingStatementFileId === f.id}
                         onClick={() => deleteStatementFile(f.id)}
                       >
@@ -949,18 +946,16 @@ export function BankReconciliationManager({
                           onClick={() => acceptNewLine(i)}
                           title={t("accept_change_word")}
                           aria-label={t("accept_change_word")}
-                          className="!bg-fleet-navy"
                         >
                           <Plus size={14} />
                         </Button>
                         <Button
                           iconOnly
-                          variant="text"
+                          variant="ghost" tone="danger"
                           disabled={busyLineId === `dismiss-${i}`}
                           onClick={() => dismissLine(i)}
                           title={t("recon_dismiss_line")}
                           aria-label={t("recon_dismiss_line")}
-                          className="!text-fleet-ink hover:!text-fleet-coral-text hover:!no-underline"
                         >
                           <Trash2 size={14} />
                         </Button>
@@ -1010,18 +1005,16 @@ export function BankReconciliationManager({
                         onClick={() => acceptNewLine(i)}
                         title={l.isBankFee ? t("recon_accept_and_add") : t("accept_change_word")}
                         aria-label={l.isBankFee ? t("recon_accept_and_add") : t("accept_change_word")}
-                        className="!bg-fleet-navy"
                       >
                         <Plus size={14} />
                       </Button>
                       <Button
                         iconOnly
-                        variant="text"
+                        variant="ghost" tone="danger"
                         disabled={busyLineId === `dismiss-${i}`}
                         onClick={() => dismissLine(i)}
                         title={t("recon_dismiss_line")}
                         aria-label={t("recon_dismiss_line")}
-                        className="!text-fleet-ink hover:!text-fleet-coral-text hover:!no-underline"
                       >
                         <Trash2 size={14} />
                       </Button>
@@ -1030,7 +1023,7 @@ export function BankReconciliationManager({
                 })}
               </div>
               {selectedScanIndices.size > 0 && (
-                <Button disabled={bulkScanApplying} className="w-fit !bg-fleet-navy" onClick={applyBulkScanCorrections}>
+                <Button disabled={bulkScanApplying} className="w-fit" onClick={applyBulkScanCorrections}>
                   {bulkScanApplying ? t("uploading_word") : t("recon_apply_selected", { count: selectedScanIndices.size })}
                 </Button>
               )}
@@ -1079,9 +1072,8 @@ export function BankReconciliationManager({
               {r.receiptUrl && (
                 <Button
                   iconOnly
-                  variant="text"
+                  variant="ghost"
                   aria-label={t("view_receipt")}
-                  className="!text-fleet-ink hover:!text-fleet-teal hover:!no-underline"
                   onClick={() => r.receiptUrl && openDocument(r.receiptUrl)}
                 >
                   <ReceiptEuro size={14} />
@@ -1090,10 +1082,9 @@ export function BankReconciliationManager({
               {canEdit && (
                 <Button
                   iconOnly
-                  variant="text"
+                  variant="ghost"
                   aria-label={t("recon_unarchive_record")}
                   title={t("recon_unarchive_record")}
-                  className="!text-fleet-ink hover:!text-fleet-teal hover:!no-underline"
                   onClick={() => unarchiveRecord(r.recordType, r.id)}
                 >
                   <ArrowLeftRight size={14} />
@@ -1102,10 +1093,9 @@ export function BankReconciliationManager({
               {canEdit && (
                 <Button
                   iconOnly
-                  variant="text"
+                  variant="ghost" tone="danger"
                   aria-label={t("delete_word")}
                   title={t("delete_word")}
-                  className="!text-fleet-ink hover:!text-fleet-coral-text hover:!no-underline"
                   onClick={() => deleteArchivedRecord(r.recordType, r.id)}
                 >
                   <Trash2 size={14} />
@@ -1179,9 +1169,8 @@ export function BankReconciliationManager({
                   {canEdit && (
                     <Button
                       iconOnly
-                      variant="text"
+                      variant="ghost"
                       aria-label={t("edit_word")}
-                      className="!text-fleet-ink hover:!text-fleet-teal hover:!no-underline"
                       onClick={() => setEditingGapId(r.record_id)}
                     >
                       <Pencil size={14} />
@@ -1205,9 +1194,8 @@ export function BankReconciliationManager({
                   {canEdit && (
                     <Button
                       iconOnly
-                      variant="text"
+                      variant="ghost" tone="danger"
                       aria-label={t("delete_word")}
-                      className="!text-fleet-ink hover:!text-fleet-coral-text hover:!no-underline"
                       onClick={() => {
                         setPendingConfirm({
                           message: t("bank_stmt_delete_gap_confirm", { type: lineTypeLabels[r.record_type] }),
@@ -1228,10 +1216,9 @@ export function BankReconciliationManager({
                   )}
                   <Button
                     iconOnly
-                    variant="text"
+                    variant="ghost" tone="danger"
                     aria-label={t("bank_stmt_scan_gap_dismiss")}
                     title={t("bank_stmt_scan_gap_dismiss")}
-                    className="!text-fleet-ink hover:!text-fleet-coral-text hover:!no-underline"
                     onClick={() => setScanUnmatchedExisting((rs) => rs.filter((x) => x.record_id !== r.record_id))}
                   >
                     <X size={14} />

@@ -1,9 +1,9 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { bulkApproveExpenses } from "@/lib/actions/expenses";
 import { ExpenseApprovalCard } from "@/components/expense-approval-card";
-import { DotsLoader } from "@/components/dots-loader";
 import { translate } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/dictionaries";
 import type { Expense, ExpenseCategory, PaymentMethod } from "@/lib/types/database";
@@ -70,15 +70,9 @@ export function ExpenseApprovalList({
             {t("select_all_word")}
           </label>
           {selected.size > 0 && (
-            <button
-              type="button"
-              onClick={approveSelected}
-              disabled={approving}
-              className="flex items-center gap-1.5 rounded-lg bg-fleet-teal px-3 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
-            >
-              {approving && <DotsLoader size="sm" />}
+            <Button size="compact" onClick={approveSelected} loading={approving}>
               {t("approve_selected_count", { count: selected.size })}
-            </button>
+            </Button>
           )}
         </div>
       )}

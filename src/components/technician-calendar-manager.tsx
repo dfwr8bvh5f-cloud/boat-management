@@ -1,7 +1,8 @@
 "use client";
 
+import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDeferredValue, useMemo, useState } from "react";
-import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Pencil, Search, Trash2 } from "lucide-react";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
 import { createTechnicianVisit, updateTechnicianVisit, deleteTechnicianVisit } from "@/lib/actions/technician-visits";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
@@ -150,15 +151,7 @@ export function TechnicianCalendarManager({
       <div className="flex items-center justify-between">
         <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("tech_calendar")}</h1>
         <Button onClick={() => (showForm ? closeForm() : startNew())}>
-          {showForm ? (
-            <>
-              <X size={14} /> {t("close_word")}
-            </>
-          ) : (
-            <>
-              <Plus size={14} /> {t("tech_visit_add_cta")}
-            </>
-          )}
+          <AddToggleLabel open={showForm} label={t("tech_visit_add_cta")} closeLabel={t("close_word")} />
         </Button>
       </div>
 

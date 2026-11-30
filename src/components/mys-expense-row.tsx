@@ -129,10 +129,9 @@ export function MysExpenseRow({
       <div className="flex shrink-0 flex-col items-center gap-1">
         <Button
           iconOnly
-          variant="text"
+          variant="ghost"
           size="compact"
           aria-label={t("edit_word")}
-          className="!h-8 !w-8 !text-fleet-ink hover:!text-fleet-navy hover:!no-underline"
           onClick={() => startEdit(e)}
         >
           <Pencil size={14} className="h-3.5 w-3.5" />

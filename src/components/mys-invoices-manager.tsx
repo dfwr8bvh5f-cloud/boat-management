@@ -1,12 +1,13 @@
 "use client";
 
+import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { CloseButton } from "@/components/close-button";
 import { useDeferredValue, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
-import { Eye, Filter, GripVertical, Pencil, Plus, ReceiptEuro, Search, Trash2, X } from "lucide-react";
+import { Eye, Filter, GripVertical, Pencil, ReceiptEuro, Search, Trash2, X } from "lucide-react";
 import {
   createMysInvoice,
   createMysClient,
@@ -39,14 +40,14 @@ import { Modal } from "@/components/modal";
 
 // Per explicit confirmation: invoice/proforma in blue (fleet-brass, the
 // app's actual blue tone - see globals.css), paid in green (fleet-moss),
-// draft/void in yellow (fleet-amber) - all drawn from the app's existing
+// proforma (and legacy draft)/void in yellow (fleet-amber) - all drawn from the app's existing
 // palette tokens, none invented for this.
 const STATUS_CLASSES: Record<MysInvoiceStatus, string> = {
   draft: "bg-fleet-amber/15 text-fleet-amber-text",
   sent: "bg-fleet-brass/15 text-fleet-brass",
   paid: "bg-fleet-moss/15 text-fleet-moss-text",
   void: "bg-fleet-amber/15 text-fleet-amber-text",
-  proforma: "bg-fleet-brass/15 text-fleet-brass",
+  proforma: "bg-fleet-amber/15 text-fleet-amber-text",
 };
 
 type InvoiceWithExtras = MysInvoice & {
@@ -128,8 +129,8 @@ export function MysInvoicesManager({
   const [invoiceTitle, setInvoiceTitle] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [newLines, setNewLines] = useState<NewLineDraft[]>([newLineDraft()]);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [savingKind, setSavingKind] = useState<"invoice" | "proforma" | null>(null);
+  const [saved, setSaved] = useState<"invoice" | "proforma" | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const [showAddClientForm, setShowAddClientForm] = useState(false);
@@ -240,15 +241,16 @@ export function MysInvoicesManager({
   const newLinesVat = round2(newLines.reduce((s, l) => s + draftLineVat(l), 0));
   const newLinesTotal = round2(newLinesSubtotal + newLinesVat);
 
-  const doSave = async () => {
+  const doSave = async (asProforma: boolean) => {
     setSaveError(null);
     if (!clientName.trim()) {
       setSaveError(t("mys_client_required"));
       return;
     }
-    setSaving(true);
+    setSavingKind(asProforma ? "proforma" : "invoice");
     try {
       await createMysInvoice({
+        asProforma,
         clientName: clientName.trim(),
         clientEmail: clientEmail.trim() || null,
         title: invoiceTitle,
@@ -262,16 +264,16 @@ export function MysInvoicesManager({
       });
       startTransition(() => {
         router.refresh();
-        setSaving(false);
-        setSaved(true);
+        setSavingKind(null);
+        setSaved(asProforma ? "proforma" : "invoice");
       });
       setTimeout(() => {
-        setSaved(false);
+        setSaved(null);
         closeForm();
       }, 1400);
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : t("save_failed"));
-      setSaving(false);
+      setSavingKind(null);
     }
   };
 
@@ -638,15 +640,7 @@ export function MysInvoicesManager({
       <div className="flex items-center justify-between">
         <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("mys_invoices_title")}</h1>
         <Button onClick={() => (showForm ? closeForm() : setShowForm(true))}>
-          {showForm ? (
-            <>
-              <X size={14} /> {t("close_word")}
-            </>
-          ) : (
-            <>
-              <Plus size={14} /> {t("mys_add_invoice")}
-            </>
-          )}
+          <AddToggleLabel open={showForm} label={t("mys_add_invoice")} closeLabel={t("close_word")} />
         </Button>
       </div>
 
@@ -834,16 +828,18 @@ export function MysInvoicesManager({
             </button>
           </div>
 
-          <div className="flex flex-col gap-0.5 rounded-lg bg-fleet-paper px-3 py-2 text-xs">
-            <div className="flex justify-between">
-              <span className="text-fleet-ink">{t("mys_invoice_subtotal_label")}</span>
-              <span dir="ltr">{formatCurrency(newLinesSubtotal)}</span>
+          <div className="flex flex-col gap-2 text-xs">
+            <div className="flex flex-col gap-0.5 rounded-lg bg-fleet-paper px-3 py-2">
+              <div className="flex justify-between">
+                <span className="text-fleet-ink">{t("mys_invoice_subtotal_label")}</span>
+                <span dir="ltr">{formatCurrency(newLinesSubtotal)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-fleet-ink">{t("mys_vat_amount_label")}</span>
+                <span dir="ltr">{formatCurrency(newLinesVat)}</span>
+              </div>
             </div>
-            <div className="flex justify-between">
-              <span className="text-fleet-ink">{t("mys_vat_amount_label")}</span>
-              <span dir="ltr">{formatCurrency(newLinesVat)}</span>
-            </div>
-            <div className="flex justify-between text-sm font-bold text-fleet-navy">
+            <div className="flex justify-between rounded-lg bg-fleet-paper px-3 py-2 text-sm font-bold text-fleet-navy">
               <span>{t("total")}</span>
               <span dir="ltr">{formatCurrency(newLinesTotal)}</span>
             </div>
@@ -858,8 +854,22 @@ export function MysInvoicesManager({
             <Button variant="secondary" className="flex-1" onClick={closeForm}>
               {t("close_word")}
             </Button>
-            <Button className="flex-1" disabled={saved} loading={saving} onClick={doSave}>
-              {saved ? <span className="flex animate-pop-in items-center gap-2">{t("saved_word")}</span> : t("mys_add_invoice")}
+            <Button
+              variant="secondary"
+              className="flex-1"
+              disabled={saved !== null || savingKind === "invoice"}
+              loading={savingKind === "proforma"}
+              onClick={() => doSave(true)}
+            >
+              {saved === "proforma" ? <span className="flex animate-pop-in items-center gap-2">{t("saved_word")}</span> : t("mys_issue_proforma_cta")}
+            </Button>
+            <Button
+              className="flex-1"
+              disabled={saved !== null || savingKind === "proforma"}
+              loading={savingKind === "invoice"}
+              onClick={() => doSave(false)}
+            >
+              {saved === "invoice" ? <span className="flex animate-pop-in items-center gap-2">{t("saved_word")}</span> : t("mys_issue_invoice_cta")}
             </Button>
           </div>
         </div>
@@ -1149,16 +1159,18 @@ export function MysInvoicesManager({
                         <button type="button" onClick={addEditLine} className="self-start text-xs font-medium text-fleet-brass hover:underline">
                           + {t("mys_add_line_item_cta")}
                         </button>
-                        <div className="flex flex-col gap-0.5 rounded-lg bg-fleet-paper px-3 py-2 text-xs">
-                          <div className="flex justify-between">
-                            <span className="text-fleet-ink">{t("mys_invoice_subtotal_label")}</span>
-                            <span dir="ltr">{formatCurrency(editLinesSubtotal)}</span>
+                        <div className="flex flex-col gap-2 text-xs">
+                          <div className="flex flex-col gap-0.5 rounded-lg bg-fleet-paper px-3 py-2">
+                            <div className="flex justify-between">
+                              <span className="text-fleet-ink">{t("mys_invoice_subtotal_label")}</span>
+                              <span dir="ltr">{formatCurrency(editLinesSubtotal)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-fleet-ink">{t("mys_vat_amount_label")}</span>
+                              <span dir="ltr">{formatCurrency(editLinesVat)}</span>
+                            </div>
                           </div>
-                          <div className="flex justify-between">
-                            <span className="text-fleet-ink">{t("mys_vat_amount_label")}</span>
-                            <span dir="ltr">{formatCurrency(editLinesVat)}</span>
-                          </div>
-                          <div className="flex justify-between text-sm font-bold text-fleet-navy">
+                          <div className="flex justify-between rounded-lg bg-fleet-paper px-3 py-2 text-sm font-bold text-fleet-navy">
                             <span>{t("total")}</span>
                             <span dir="ltr">{formatCurrency(editLinesTotal)}</span>
                           </div>
@@ -1248,12 +1260,11 @@ export function MysInvoicesManager({
                         </button>
                         <Button
                           iconOnly
-                          variant="text"
+                          variant="ghost" tone="danger"
                           loading={removingFileId === inv.id}
                           onClick={() => removeInvoiceFile(inv.id)}
                           aria-label={t("remove_word")}
                           title={t("remove_word")}
-                          className="text-fleet-ink hover:text-fleet-coral-text hover:no-underline"
                         >
                           <X size={16} />
                         </Button>
@@ -1274,12 +1285,11 @@ export function MysInvoicesManager({
                     )}
                     <Button
                       iconOnly
-                      variant="text"
+                      variant="ghost" tone="danger"
                       loading={deletingId === inv.id}
                       onClick={() => setPendingDeleteId(inv.id)}
                       aria-label={t("delete_word")}
                       title={t("delete_word")}
-                      className="text-fleet-ink hover:text-fleet-coral-text hover:no-underline"
                     >
                       <Trash2 size={16} />
                     </Button>
