@@ -63,10 +63,14 @@ export function MysManagementFeeReminder({
   dueRows,
   otherDebtsByBoatId,
   locale,
+  actions,
 }: {
   dueRows: Row[];
   otherDebtsByBoatId: Record<string, OtherDebt[]>;
   locale: Locale;
+  // Page-level buttons (Add new / Edit existing charges) shown at the end of
+  // the frame's title row while the frame is on screen.
+  actions?: React.ReactNode;
 }) {
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate(locale, key, vars);
   const paymentLabels = getPaymentLabels(locale);
@@ -240,7 +244,10 @@ export function MysManagementFeeReminder({
 
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-fleet-brass bg-fleet-brass/10 p-3">
-      <div className="text-lg font-bold text-fleet-brass">{t("mys_management_fee_reminder_title")}</div>
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-lg font-bold text-fleet-brass">{t("mys_management_fee_reminder_title")}</div>
+        {actions && <div className="flex items-center gap-2">{actions}</div>}
+      </div>
 
       <div className="flex flex-col gap-2">
         {rows.map((r) => {

@@ -123,24 +123,31 @@ export default async function MysDashboardPage() {
     (otherDebtsByBoatId[boatId] ??= []).push({ kind: "ad_hoc", id: c.id, description: c.description, amount: c.amount });
   }
 
+  // Add new / Edit existing charges live inside the "time to charge" frame
+  // while it is shown; with nothing due (no frame) they stay in the title row.
+  const reminderVisible = dueManagementFees.length > 0;
+  const pageActions = (
+    <>
+      <MysManagementFeeTemplatesButton
+        templates={(feeTemplates ?? []).map((tpl) => ({
+          id: tpl.id,
+          amount: tpl.amount,
+          charge_label: tpl.charge_label,
+          frequency: tpl.frequency,
+          active: tpl.active,
+          boatName: boatNameById.get(tpl.boat_id) ?? "",
+        }))}
+        locale={locale}
+      />
+      <MysAddNewMenu locale={locale} />
+    </>
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("mys_dashboard_title")}</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <MysManagementFeeTemplatesButton
-            templates={(feeTemplates ?? []).map((tpl) => ({
-              id: tpl.id,
-              amount: tpl.amount,
-              charge_label: tpl.charge_label,
-              frequency: tpl.frequency,
-              active: tpl.active,
-              boatName: boatNameById.get(tpl.boat_id) ?? "",
-            }))}
-            locale={locale}
-          />
-          <MysAddNewMenu locale={locale} />
-        </div>
+        {!reminderVisible && <div className="flex flex-wrap items-center gap-2">{pageActions}</div>}
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -175,7 +182,12 @@ export default async function MysDashboardPage() {
         <ReportKpiCard label={t("mys_outstanding_debts")} value={formatCurrency(outstandingDebtsTotal)} tone="neutral" href="/mys/debts" compact />
       </div>
 
-      <MysManagementFeeReminder dueRows={dueManagementFees} otherDebtsByBoatId={otherDebtsByBoatId} locale={locale} />
+      <MysManagementFeeReminder
+        dueRows={dueManagementFees}
+        otherDebtsByBoatId={otherDebtsByBoatId}
+        locale={locale}
+        actions={reminderVisible ? pageActions : undefined}
+      />
     </div>
   );
 }
