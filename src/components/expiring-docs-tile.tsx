@@ -59,7 +59,7 @@ export function ExpiringDocsTile({ docs, locale }: { docs: ExpiringDoc[]; locale
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`rounded-xl border p-2 text-start hover:shadow-sm ${
+        className={`flex flex-col items-stretch justify-start rounded-xl border p-2 text-start hover:shadow-sm ${
           visibleDocs.length > 0 ? "border-fleet-coral bg-fleet-coral/5" : "border-fleet-border bg-white"
         }`}
       >
