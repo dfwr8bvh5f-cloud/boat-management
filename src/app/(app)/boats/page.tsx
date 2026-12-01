@@ -175,7 +175,7 @@ export default async function BoatsPage() {
             <div className={`mt-1 text-base font-bold ${pendingFinancialCount > 0 ? "text-fleet-coral-text" : "text-fleet-moss-text"}`}>
               {pendingFinancialCount}
             </div>
-            <TileDetailRows rows={financialApprovalRows} max={4} />
+            <TileDetailRows rows={financialApprovalRows} />
           </Link>
           <Link
             href="/technical/issues"
