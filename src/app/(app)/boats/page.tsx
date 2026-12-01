@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { QuickExpenseForm } from "@/components/quick-expense-form";
 import { QuickIssueForm } from "@/components/quick-issue-form";
+import { TileDetailRows } from "@/components/tile-detail-rows";
 import { DefectStatusRows, DEFECT_SUMMARY_STATUSES, type DefectSummaryStatus } from "@/components/fleet-defects-breakdown";
 import { FleetBoatList } from "@/components/fleet-boat-list";
 import { DotsLoader } from "@/components/dots-loader";
@@ -44,13 +45,13 @@ export default async function BoatsPage() {
   const supabase = await createClient();
   const [
     { data: boats },
-    { count: pendingIssuesCount },
+    pendingIssueRows,
     financialPendingCounts,
     expiringDocs,
     { data: technicians },
   ] = await Promise.all([
     supabase.from("boats").select("*").order("name"),
-    supabase.from("issues").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    fetchAllRows<{ boat_id: string }>((from, to) => supabase.from("issues").select("boat_id").eq("status", "pending").range(from, to)),
     Promise.all(
       (["expenses", "staff", "incomes", "cash_transactions"] as const).map((table) =>
         supabase.from(table).select("id", { count: "exact", head: true }).eq("status", "pending")
@@ -104,6 +105,18 @@ export default async function BoatsPage() {
 
   const pendingFinancialCount = financialPendingCounts.reduce((sum, c) => sum + (c.count ?? 0), 0);
   const boatNameById = new Map((boats ?? []).map((b) => [b.id, b.name]));
+
+  // Detail lines shown inside the approval tiles. Biggest group first.
+  const pendingIssuesCount = pendingIssueRows.length;
+  const pendingIssuesByBoat = new Map<string, number>();
+  for (const r of pendingIssueRows) pendingIssuesByBoat.set(r.boat_id, (pendingIssuesByBoat.get(r.boat_id) ?? 0) + 1);
+  const technicalApprovalRows = [...pendingIssuesByBoat.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([boatId, n]) => ({ key: boatId, label: boatNameById.get(boatId) ?? "", value: n }));
+  const financialTypeLabels = [t("report_expenses_word"), t("nav_staff"), t("report_income_word"), t("sub_cash")];
+  const financialApprovalRows = financialPendingCounts
+    .map((c, i) => ({ key: String(i), label: financialTypeLabels[i], value: c.count ?? 0 }))
+    .filter((r) => r.value > 0);
   const fleetExpiringDocs = (expiringDocs ?? [])
     .filter(
       (d): d is typeof d & { expiry_date: string } =>
@@ -142,14 +155,15 @@ export default async function BoatsPage() {
         <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
           <Link
             href="/approvals?type=technical"
-            className={`rounded-xl border p-2 hover:shadow-sm ${(pendingIssuesCount ?? 0) > 0 ? "border-fleet-brass bg-fleet-highlight" : "border-fleet-border bg-white"}`}
+            className={`rounded-xl border p-2 hover:shadow-sm ${pendingIssuesCount > 0 ? "border-fleet-brass bg-fleet-highlight" : "border-fleet-border bg-white"}`}
           >
             <div className="flex items-center gap-1 text-3xs leading-tight text-fleet-ink">
               <Wrench size={14} className="shrink-0" /> <span>{t("approvals_technical")}</span>
             </div>
-            <div className={`mt-1 text-base font-bold ${(pendingIssuesCount ?? 0) > 0 ? "text-fleet-brass" : "text-fleet-moss-text"}`}>
-              {pendingIssuesCount ?? 0}
+            <div className={`mt-1 text-base font-bold ${pendingIssuesCount > 0 ? "text-fleet-brass" : "text-fleet-moss-text"}`}>
+              {pendingIssuesCount}
             </div>
+            <TileDetailRows rows={technicalApprovalRows} />
           </Link>
           <Link
             href="/approvals?type=financial"
@@ -161,6 +175,7 @@ export default async function BoatsPage() {
             <div className={`mt-1 text-base font-bold ${pendingFinancialCount > 0 ? "text-fleet-coral-text" : "text-fleet-moss-text"}`}>
               {pendingFinancialCount}
             </div>
+            <TileDetailRows rows={financialApprovalRows} max={4} />
           </Link>
           <Link
             href="/technical/issues"

@@ -12,6 +12,7 @@ import { translate } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/dictionaries";
 import type { DocumentType } from "@/lib/types/database";
 import { Modal } from "@/components/modal";
+import { TileDetailRows } from "@/components/tile-detail-rows";
 
 type ExpiringDoc = {
   id: string;
@@ -68,6 +69,9 @@ export function ExpiringDocsTile({ docs, locale }: { docs: ExpiringDoc[]; locale
         <div className={`mt-1 text-base font-bold ${visibleDocs.length > 0 ? "text-fleet-coral-text" : "text-fleet-moss-text"}`}>
           {visibleDocs.length}
         </div>
+        <TileDetailRows
+          rows={visibleDocs.map((d) => ({ key: d.id, label: `${d.boatName} · ${d.name}`, value: formatDateDisplay(d.expiryDate) }))}
+        />
       </button>
 
       {open && (

@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Gauge, X } from "lucide-react";
 import { Modal } from "@/components/modal";
+import { TileDetailRows } from "@/components/tile-detail-rows";
 import { formatDateDisplay } from "@/lib/date-format";
 import { translate } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/dictionaries";
@@ -30,6 +31,13 @@ export function UpcomingServicesTile({ items, locale }: { items: UpcomingService
           <Gauge size={14} className="shrink-0" /> <span>{t("upcoming_services")}</span>
         </div>
         <div className={`mt-1 text-base font-bold ${items.length > 0 ? "text-fleet-coral-text" : "text-fleet-moss-text"}`}>{items.length}</div>
+        <TileDetailRows
+          rows={items.map((i) => ({
+            key: i.specId,
+            label: `${i.boatName} · ${i.machineName}`,
+            value: i.remaining === 0 ? t("weekly_service_due_short") : `${i.remaining}h`,
+          }))}
+        />
       </button>
 
       {open && (
