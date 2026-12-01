@@ -8,7 +8,7 @@ import { useDeferredValue, useMemo, useRef, useState, useTransition } from "reac
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
-import { Eye, Filter, GripVertical, Pencil, ReceiptEuro, Search, Trash2, X } from "lucide-react";
+import { Ban, CheckCircle2, Eye, FileText, Filter, GripVertical, Pencil, Receipt, ReceiptEuro, Search, Trash2, X } from "lucide-react";
 import {
   createMysInvoice,
   createMysClient,
@@ -37,7 +37,6 @@ import { translate } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/dictionaries";
 import type { MysInvoice, MysInvoiceLine, MysInvoicePayment, MysInvoiceStatus } from "@/lib/types/database";
 import { INPUT_CLASS_COMPACT, SEARCH_INPUT_CLASS } from "@/lib/ui-classes";
-import { Modal } from "@/components/modal";
 import { invoiceLineAmount, invoiceLineGross } from "@/lib/invoice-lines";
 
 // Per explicit confirmation: invoice/proforma in blue (fleet-brass, the
@@ -50,6 +49,14 @@ const STATUS_CLASSES: Record<MysInvoiceStatus, string> = {
   paid: "bg-fleet-moss/15 text-fleet-moss-text",
   void: "bg-fleet-amber/15 text-fleet-amber-text",
   proforma: "bg-fleet-amber/15 text-fleet-amber-text",
+};
+
+const STATUS_ICON: Record<MysInvoiceStatus, typeof FileText> = {
+  draft: FileText,
+  sent: Receipt,
+  paid: CheckCircle2,
+  void: Ban,
+  proforma: FileText,
 };
 
 type InvoiceWithExtras = MysInvoice & {
@@ -594,6 +601,7 @@ export function MysInvoicesManager({
   };
 
   const doStatusAction = async (invoiceId: string, action: "proforma" | "sent" | "void") => {
+    setStatusMenuId(invoiceId);
     setStatusActionError(null);
     setStatusActionBusy(true);
     try {
@@ -1316,14 +1324,42 @@ export function MysInvoicesManager({
                       </div>
                     )}
                     {fileError && <div className="truncate text-2xs font-bold text-fleet-coral-text">{fileError}</div>}
+                    {statusActionError && statusMenuId === inv.id && (
+                      <div className="text-2xs font-bold text-fleet-coral-text">{statusActionError}</div>
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setStatusMenuId(inv.id)}
-                    className={`shrink-0 rounded-full px-2 py-1 text-2xs font-bold transition-opacity hover:opacity-80 ${STATUS_CLASSES[inv.status]}`}
-                  >
-                    {statusLabels[inv.status]}
-                  </button>
+                  <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
+                    {(() => {
+                      const StatusIcon = STATUS_ICON[inv.status];
+                      // Same actions and rules as before: proforma / invoice /
+                      // void, with the invoice's own current status always
+                      // listed (checked) so paid/draft still show their label.
+                      const statusOptions = (["proforma", "sent", "void", "paid", "draft"] as MysInvoiceStatus[])
+                        .filter((s) => s === inv.status || s === "proforma" || (s === "sent" && inv.status !== "paid") || s === "void")
+                        .map((s) => ({ value: s, label: statusLabels[s] }));
+                      return (
+                        <CustomSelect ordered
+                          value={inv.status}
+                          disabled={statusActionBusy}
+                          onChange={(v) => {
+                            if (v === inv.status) return;
+                            if (v === "proforma" || v === "sent" || v === "void") void doStatusAction(inv.id, v);
+                          }}
+                          options={statusOptions}
+                          trigger={
+                            <div
+                              className={`flex items-center gap-1 whitespace-nowrap rounded-full ps-2 pe-1 py-1 text-3xs font-bold sm:ps-2.5 sm:pe-1.5 sm:text-xs ${STATUS_CLASSES[inv.status]} ${
+                                statusActionBusy && statusMenuId === inv.id ? "opacity-60" : ""
+                              }`}
+                            >
+                              <StatusIcon size={14} className="hidden shrink-0 sm:block" />
+                              {statusLabels[inv.status]}
+                            </div>
+                          }
+                        />
+                      );
+                    })()}
+                  </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <Link
                       href={`/mys/invoices/${inv.id}`}
@@ -1411,63 +1447,6 @@ export function MysInvoicesManager({
           }}
         />
       )}
-
-      {statusMenuId &&
-        (() => {
-          const menuInvoice = invoices.find((i) => i.id === statusMenuId);
-          if (!menuInvoice) return null;
-          return (
-            <Modal tone="confirm" onClose={() => !statusActionBusy && closeStatusMenu()}>
-              <div
-                className="flex w-full max-w-sm flex-col gap-4 rounded-xl border border-fleet-border bg-white p-4 shadow-xl"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm text-fleet-navy">{t("mys_status_menu_prompt")}</p>
-                  <CloseButton label={t("close_word")} onClick={closeStatusMenu} />
-                </div>
-                {statusActionError && <p className="text-xs text-fleet-coral-text">{statusActionError}</p>}
-                <div className="flex flex-col gap-2">
-                  {menuInvoice.status !== "proforma" && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="w-full"
-                      disabled={statusActionBusy}
-                      loading={statusActionBusy}
-                      onClick={() => doStatusAction(menuInvoice.id, "proforma")}
-                    >
-                      {t("mys_mark_proforma_cta")}
-                    </Button>
-                  )}
-                  {menuInvoice.status !== "sent" && menuInvoice.status !== "paid" && (
-                    <Button
-                      type="button"
-                      className="w-full"
-                      disabled={statusActionBusy}
-                      loading={statusActionBusy}
-                      onClick={() => doStatusAction(menuInvoice.id, "sent")}
-                    >
-                      {t("mys_convert_to_invoice_cta")}
-                    </Button>
-                  )}
-                  {menuInvoice.status !== "void" && (
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      className="w-full"
-                      disabled={statusActionBusy}
-                      loading={statusActionBusy}
-                      onClick={() => doStatusAction(menuInvoice.id, "void")}
-                    >
-                      {t("mys_void_invoice")}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </Modal>
-          );
-        })()}
 
     </div>
   );
