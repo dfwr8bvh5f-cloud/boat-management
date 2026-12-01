@@ -1,5 +1,5 @@
-// Temporary Christmas touch for the main app header (a Santa hat on the logo
-// and a light snowfall over the top bar). Shown automatically from
+// Temporary Christmas touch for the main app header (a Santa hat in place of
+// the logo icon and a dense snowfall over the whole top bar). Shown automatically from
 // 1 December 2026 through 6 January 2027 inclusive (Athens calendar date, the
 // same "today" the rest of the app uses) - on 7 January the header is back to
 // normal on its own. Main app header only: never in reports, invoices, PDFs or

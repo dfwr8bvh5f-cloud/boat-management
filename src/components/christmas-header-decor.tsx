@@ -1,31 +1,40 @@
 // Seasonal header decoration (see src/lib/seasonal.ts for when it shows):
-// a gentle snowfall of six-armed snowflakes over the top bar, and a Santa hat
-// worn on the logo. Purely decorative - hidden from assistive tech, never
-// captures clicks, clipped to the bar, and the falling is switched off for
-// people who asked for reduced motion (globals.css).
+// a dense, slow snowfall filling the whole top bar, and a large Santa hat
+// that takes the place of the logo icon. Purely decorative - hidden from
+// assistive tech, never captures clicks, clipped to the bar, and the falling
+// is switched off for people who asked for reduced motion (globals.css).
 
+const WHITE = "#ffffff";
 const CREAM = "#f6ecd6";
 
 // Fixed sizes/positions/timings (no randomness) so the server render is
-// stable. `left` is a percentage of the snow zone, which only covers the part
-// of the bar that is free of the logo/title (see .xmas-snow-zone in
-// globals.css); flakes from index 9 up are hidden on phones to keep it light.
-const FLAKES = Array.from({ length: 18 }, (_, i) => ({
-  left: (i * 37 + 9) % 100,
-  size: 8 + ((i * 5) % 7),
-  duration: 9 + ((i * 7) % 9),
-  delay: -((i * 5) % 13),
-  restTop: 12 + ((i * 23) % 70),
-}));
+// stable. Flakes are spread over the full width of the bar; the negative
+// delays start every flake part-way through its fall, so the snow looks full
+// from the first paint instead of building up from the top.
+const FLAKE_COUNT = 64;
+const FLAKES = Array.from({ length: FLAKE_COUNT }, (_, i) => {
+  const size = 5 + ((i * 7) % 10); // 5-14px
+  const duration = 11 + ((i * 11) % 14); // 11-24s, slower for no particular size
+  return {
+    left: (i * 37 + 5) % 100,
+    size,
+    duration,
+    delay: -((i * 53) % 100) / 100 * duration,
+    opacity: (0.35 + ((i * 13) % 6) * 0.11).toFixed(2), // 0.35-0.90
+    restTop: 5 + ((i * 29) % 85),
+    color: i % 3 === 0 ? CREAM : WHITE,
+    dot: size < 8,
+  };
+});
 
 export function ChristmasSnow() {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ color: CREAM }}>
+    <div aria-hidden className="xmas-snow pointer-events-none absolute inset-0 overflow-hidden">
       {/* One flake shape, reused by every <use>: three crossing lines with a
           small V feather near each tip - thin, even strokes. */}
       <svg width="0" height="0" className="absolute">
         <symbol id="xmas-flake-shape" viewBox="-10 -10 20 20">
-          <g fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round">
+          <g fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
             <g id="xmas-flake-arm">
               <path d="M0 -9V9" />
               <path d="M-2.4 -7.2L0 -4.8L2.4 -7.2" />
@@ -36,44 +45,47 @@ export function ChristmasSnow() {
           </g>
         </symbol>
       </svg>
-      <div className="xmas-snow-zone absolute inset-y-0">
-        {FLAKES.map((f, i) => (
-          <svg
-            key={i}
-            width={f.size}
-            height={f.size}
-            className={`xmas-flake ${i >= 9 ? "max-sm:hidden" : ""}`}
-            style={
-              {
-                left: `${f.left}%`,
-                animationDuration: `${f.duration}s`,
-                animationDelay: `${f.delay}s`,
-                "--rest-top": `${f.restTop}%`,
-              } as React.CSSProperties
-            }
-          >
-            <use href="#xmas-flake-shape" />
-          </svg>
-        ))}
-      </div>
+      {FLAKES.map((f, i) => (
+        <svg
+          key={i}
+          width={f.size}
+          height={f.size}
+          viewBox="0 0 20 20"
+          className="xmas-flake"
+          style={
+            {
+              left: `${f.left}%`,
+              color: f.color,
+              animationDuration: `${f.duration}s`,
+              animationDelay: `${f.delay.toFixed(2)}s`,
+              "--o": f.opacity,
+              "--rest-top": `${f.restTop}%`,
+            } as React.CSSProperties
+          }
+        >
+          {f.dot ? <circle cx="10" cy="10" r="8" fill="currentColor" /> : <use href="#xmas-flake-shape" />}
+        </svg>
+      ))}
     </div>
   );
 }
 
-// Worn on the logo: drawn in the logo's own coordinate space (the overlay
-// covers the logo box exactly, so it scales with the logo on every screen).
-// The logo circle has radius ~45 around (50,50); the cream brim is an arc
-// laid on that circle's upper rim, overlapping it slightly, and the deep-red
-// cap sits on that same arc (its lower edge follows the rim, so nothing hangs
-// inside the circle) with a cream pompom at the tip. Tilted a little.
+// Replaces the logo icon during the season: a red cap with a cream brim and
+// pompom, tilted slightly, drawn straight onto the blue bar (no box, no
+// border, no background). Sized to fill the logo slot and then some, so it is
+// recognisable at a glance on a phone.
 export function SantaHat() {
   return (
-    <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-      <g transform="rotate(-9 50 50)">
-        <path d="M14.3 21.6 C14 0 36 -16 62 -14 C76 -13 85 5 85.7 21.6 A45.5 45.5 0 0 0 14.3 21.6 Z" fill="#a31d2d" />
-        <path d="M14.3 21.6 C14 0 36 -16 62 -14 C54 -8 48 2 46 4.7 A45.5 45.5 0 0 0 14.3 21.6 Z" fill="#8c1727" opacity="0.6" />
-        <path d="M14.3 21.6 A45.5 45.5 0 0 1 85.7 21.6" fill="none" stroke={CREAM} strokeWidth="9" strokeLinecap="round" />
-        <circle cx="65" cy="-13" r="7" fill={CREAM} />
+    <svg
+      aria-hidden
+      viewBox="2 0 96 90"
+      className="pointer-events-none block h-14 w-14 shrink-0 overflow-visible sm:h-16 sm:w-16"
+    >
+      <g transform="rotate(-10 50 55)">
+        <path d="M17 72 C18 38 42 12 72 17 C88 20 91 44 85 72 Z" fill="#c8202f" />
+        <path d="M17 72 C18 38 42 12 72 17 C58 26 44 44 40 72 Z" fill="#a31d2d" opacity="0.55" />
+        <rect x="9" y="62" width="82" height="22" rx="11" fill={CREAM} />
+        <circle cx="75" cy="15" r="11" fill={CREAM} />
       </g>
     </svg>
   );

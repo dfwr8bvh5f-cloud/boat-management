@@ -44,16 +44,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="relative mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-4">
-              <div className="relative shrink-0">
-                <Image
-                  src="/mys-logo.png"
-                  alt=""
-                  width={40}
-                  height={40}
-                  className="block h-9 w-9 object-contain invert mix-blend-screen"
-                />
-                {christmas && <SantaHat />}
-              </div>
+              {christmas ? (
+                <SantaHat />
+              ) : (
+                <div className="relative shrink-0">
+                  <Image
+                    src="/mys-logo.png"
+                    alt=""
+                    width={40}
+                    height={40}
+                    className="block h-9 w-9 object-contain invert mix-blend-screen"
+                  />
+                </div>
+              )}
               <div className="h-9 w-px shrink-0 bg-fleet-paper/20" />
               <div className="text-end">
                 <Link href="/" className="whitespace-nowrap font-brand text-xl font-light tracking-[0.08em] sm:text-2xl">
