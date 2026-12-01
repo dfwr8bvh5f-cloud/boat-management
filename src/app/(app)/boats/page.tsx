@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { QuickExpenseForm } from "@/components/quick-expense-form";
 import { QuickIssueForm } from "@/components/quick-issue-form";
+import { FleetDefectsBreakdown, DEFECT_SUMMARY_STATUSES, type DefectSummaryStatus } from "@/components/fleet-defects-breakdown";
 import { FleetBoatList } from "@/components/fleet-boat-list";
 import { DotsLoader } from "@/components/dots-loader";
 import { Plus, Wrench, Settings, ClipboardCheck, Wallet } from "lucide-react";
@@ -76,13 +77,30 @@ export default async function BoatsPage() {
   const inactiveBoatIds = (boats ?? []).filter((b) => b.status === "inactive").map((b) => b.id);
   let openIssuesQuery = supabase.from("issues").select("id", { count: "exact", head: true }).not("op_status", "in", "(completed,cancelled)");
   if (inactiveBoatIds.length > 0) openIssuesQuery = openIssuesQuery.not("boat_id", "in", `(${inactiveBoatIds.join(",")})`);
-  const [{ count: fleetOpenIssuesCount }, upcomingServices] = await Promise.all([
+  // One head-count per category (legacy "not_started" rows read as pending).
+  const defectCountQueries = DEFECT_SUMMARY_STATUSES.map((s) => {
+    let q = supabase
+      .from("issues")
+      .select("id", { count: "exact", head: true })
+      .in("op_status", s === "pending" ? ["pending", "not_started"] : [s]);
+    if (inactiveBoatIds.length > 0) q = q.not("boat_id", "in", `(${inactiveBoatIds.join(",")})`);
+    return q;
+  });
+  const [{ count: fleetOpenIssuesCount }, upcomingServices, defectCountResults] = await Promise.all([
     openIssuesQuery,
     getFleetUpcomingServices(supabase, boats ?? []).catch((e) => {
       console.error("boats page: upcoming services failed", e);
       return [];
     }),
+    Promise.all(defectCountQueries),
   ]);
+  const defectCounts = Object.fromEntries(
+    DEFECT_SUMMARY_STATUSES.map((s, i) => {
+      const { count, error } = defectCountResults[i];
+      if (error) console.error(`boats page: defect count failed for ${s}`, error);
+      return [s, count ?? 0];
+    })
+  ) as Record<DefectSummaryStatus, number>;
 
   const pendingFinancialCount = financialPendingCounts.reduce((sum, c) => sum + (c.count ?? 0), 0);
   const boatNameById = new Map((boats ?? []).map((b) => [b.id, b.name]));
@@ -159,6 +177,8 @@ export default async function BoatsPage() {
           <ExpiringDocsTile docs={fleetExpiringDocs} locale={locale} />
         </div>
       </div>
+
+      <FleetDefectsBreakdown counts={defectCounts} locale={locale} />
 
       {expenseBoats.length > 0 && (
         <div className="group flex items-stretch gap-2 transition-[gap] duration-300 has-[details[open]]:gap-0">

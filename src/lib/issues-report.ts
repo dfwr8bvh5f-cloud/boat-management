@@ -10,6 +10,8 @@ export const REPORT_GROUP_ORDER: ReportGroupKey[] = ["awaiting", "in_progress", 
 const GROUP_BY_STATUS: Partial<Record<IssueOpStatus, ReportGroupKey>> = {
   awaiting_owner_approval: "awaiting",
   in_progress: "in_progress",
+  // Work at the yard is still work in progress from the client's view.
+  shipyard: "in_progress",
   pending: "pending",
   not_started: "pending",
   completed: "completed",

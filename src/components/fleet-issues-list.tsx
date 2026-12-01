@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, CheckCircle2, Clock, UserCheck, Wrench, XCircle } from "lucide-react";
+import { Anchor, ChevronDown, CheckCircle2, Clock, UserCheck, Wrench, XCircle } from "lucide-react";
 import { CustomSelect } from "@/components/custom-select";
 import { Chip } from "@/components/ui/chip";
 import { areaDisplayLabel, classificationDisplayLabel, getOpStatusLabels, OP_STATUS_COLORS, OP_STATUS_TEXT_COLORS } from "@/lib/labels";
@@ -18,6 +18,7 @@ const OP_STATUS_ICON: Record<IssueOpStatus, typeof Wrench> = {
   not_started: Wrench,
   pending: Clock,
   awaiting_owner_approval: UserCheck,
+  shipyard: Anchor,
   in_progress: Clock,
   completed: CheckCircle2,
   cancelled: XCircle,
@@ -28,8 +29,9 @@ const STATUS_ORDER: Record<IssueOpStatus, number> = {
   pending: 1,
   awaiting_owner_approval: 2,
   in_progress: 3,
-  completed: 4,
-  cancelled: 5,
+  shipyard: 4,
+  completed: 5,
+  cancelled: 6,
 };
 
 export function FleetIssuesList({

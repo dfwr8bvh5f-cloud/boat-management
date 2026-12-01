@@ -4,7 +4,7 @@ import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { useDeferredValue, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
-import { Camera, CheckCircle2, Clock, Download, Filter, Info, Pencil, Printer, ReceiptEuro, Search, ShieldCheck, Trash2, UserCheck, Wrench, XCircle } from "lucide-react";
+import { Anchor, Camera, CheckCircle2, Clock, Download, Filter, Info, Pencil, Printer, ReceiptEuro, Search, ShieldCheck, Trash2, UserCheck, Wrench, XCircle } from "lucide-react";
 import {
   createIssue,
   updateIssue,
@@ -70,6 +70,7 @@ const OP_STATUS_ICON: Record<IssueOpStatus, typeof Wrench> = {
   not_started: Wrench,
   pending: Clock,
   awaiting_owner_approval: UserCheck,
+  shipyard: Anchor,
   // A different icon from "pending" so the two states differ by shape as well
   // as by color.
   in_progress: Wrench,
@@ -103,8 +104,9 @@ const STATUS_ORDER: Record<IssueOpStatus, number> = {
   pending: 1,
   awaiting_owner_approval: 2,
   in_progress: 3,
-  completed: 4,
-  cancelled: 5,
+  shipyard: 4,
+  completed: 5,
+  cancelled: 6,
 };
 
 // Earliest due date first, issues with no due date pushed to the end -
