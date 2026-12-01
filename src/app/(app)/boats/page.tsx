@@ -8,10 +8,17 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { QuickExpenseForm } from "@/components/quick-expense-form";
 import { QuickIssueForm } from "@/components/quick-issue-form";
 import { TileDetailRows } from "@/components/tile-detail-rows";
+import { FinancialApprovalTile, type FinancialApprovalItem } from "@/components/financial-approval-tile";
+import { approveExpense } from "@/lib/actions/expenses";
+import { approveStaff } from "@/lib/actions/staff";
+import { approveIncome } from "@/lib/actions/incomes";
+import { approveCashTransaction } from "@/lib/actions/cash";
+import { formatCurrency } from "@/lib/money";
+import { getCashTxLabels } from "@/lib/labels";
 import { DefectStatusRows, DEFECT_SUMMARY_STATUSES, type DefectSummaryStatus } from "@/components/fleet-defects-breakdown";
 import { FleetBoatList } from "@/components/fleet-boat-list";
 import { DotsLoader } from "@/components/dots-loader";
-import { Plus, Wrench, Settings, ClipboardCheck, Wallet } from "lucide-react";
+import { Plus, Wrench, Settings, ClipboardCheck } from "lucide-react";
 import { getTranslator } from "@/lib/i18n/locale";
 import { ExpiringDocsTile } from "@/components/expiring-docs-tile";
 import { UpcomingServicesTile } from "@/components/upcoming-services-tile";
@@ -30,6 +37,8 @@ const FLEET_LIST_SKELETON = (
   </div>
 );
 
+const FINANCIAL_TILE_ROWS = 5;
+
 function daysUntil(dateStr: string) {
   return Math.round((new Date(dateStr).getTime() - Date.now()) / 86_400_000);
 }
@@ -46,17 +55,21 @@ export default async function BoatsPage() {
   const [
     { data: boats },
     pendingIssueRows,
-    financialPendingCounts,
+    pendingExpensesRes,
+    pendingStaffRes,
+    pendingIncomesRes,
+    pendingCashRes,
     expiringDocs,
     { data: technicians },
   ] = await Promise.all([
     supabase.from("boats").select("*").order("name"),
     fetchAllRows<{ boat_id: string }>((from, to) => supabase.from("issues").select("boat_id").eq("status", "pending").range(from, to)),
-    Promise.all(
-      (["expenses", "staff", "incomes", "cash_transactions"] as const).map((table) =>
-        supabase.from(table).select("id", { count: "exact", head: true }).eq("status", "pending")
-      )
-    ),
+    // Exact total + the oldest few records of each kind (the tile lists the
+    // first FINANCIAL_TILE_ROWS overall, oldest first, with a quick approve).
+    supabase.from("expenses").select("id, boat_id, description, amount, created_at", { count: "exact" }).eq("status", "pending").order("created_at").limit(FINANCIAL_TILE_ROWS),
+    supabase.from("staff").select("id, boat_id, name, created_at", { count: "exact" }).eq("status", "pending").order("created_at").limit(FINANCIAL_TILE_ROWS),
+    supabase.from("incomes").select("id, boat_id, source, amount, created_at", { count: "exact" }).eq("status", "pending").order("created_at").limit(FINANCIAL_TILE_ROWS),
+    supabase.from("cash_transactions").select("id, boat_id, type, amount, created_at", { count: "exact" }).eq("status", "pending").order("created_at").limit(FINANCIAL_TILE_ROWS),
     fetchAllRows<{
       id: string;
       boat_id: string;
@@ -103,7 +116,10 @@ export default async function BoatsPage() {
     })
   ) as Record<DefectSummaryStatus, number>;
 
-  const pendingFinancialCount = financialPendingCounts.reduce((sum, c) => sum + (c.count ?? 0), 0);
+  for (const [name, res] of [["expenses", pendingExpensesRes], ["staff", pendingStaffRes], ["incomes", pendingIncomesRes], ["cash_transactions", pendingCashRes]] as const) {
+    if (res.error) console.error(`boats page: pending ${name} query failed`, res.error);
+  }
+  const pendingFinancialCount = (pendingExpensesRes.count ?? 0) + (pendingStaffRes.count ?? 0) + (pendingIncomesRes.count ?? 0) + (pendingCashRes.count ?? 0);
   const boatNameById = new Map((boats ?? []).map((b) => [b.id, b.name]));
 
   // Detail lines shown inside the approval tiles. Biggest group first.
@@ -113,10 +129,40 @@ export default async function BoatsPage() {
   const technicalApprovalRows = [...pendingIssuesByBoat.entries()]
     .sort((a, b) => b[1] - a[1])
     .map(([boatId, n]) => ({ key: boatId, label: boatNameById.get(boatId) ?? "", value: n }));
-  const financialTypeLabels = [t("report_expenses_word"), t("nav_staff"), t("report_income_word"), t("sub_cash")];
-  const financialApprovalRows = financialPendingCounts
-    .map((c, i) => ({ key: String(i), label: financialTypeLabels[i], value: c.count ?? 0 }))
-    .filter((r) => r.value > 0);
+  const cashTxLabels = getCashTxLabels(locale);
+  const boatLabel = (id: string) => boatNameById.get(id) ?? "";
+  const financialApprovalItems: (FinancialApprovalItem & { createdAt: string })[] = [
+    ...(pendingExpensesRes.data ?? []).map((e) => ({
+      key: `expense-${e.id}`,
+      createdAt: e.created_at,
+      label: `${boatLabel(e.boat_id)} · ${e.description}`,
+      amount: formatCurrency(e.amount),
+      approveAction: approveExpense.bind(null, e.boat_id, e.id),
+    })),
+    ...(pendingStaffRes.data ?? []).map((m) => ({
+      key: `staff-${m.id}`,
+      createdAt: m.created_at,
+      label: `${boatLabel(m.boat_id)} · ${m.name}`,
+      amount: null,
+      approveAction: approveStaff.bind(null, m.boat_id, m.id),
+    })),
+    ...(pendingIncomesRes.data ?? []).map((i) => ({
+      key: `income-${i.id}`,
+      createdAt: i.created_at,
+      label: `${boatLabel(i.boat_id)} · ${i.source}`,
+      amount: formatCurrency(i.amount),
+      approveAction: approveIncome.bind(null, i.boat_id, i.id),
+    })),
+    ...(pendingCashRes.data ?? []).map((c) => ({
+      key: `cash-${c.id}`,
+      createdAt: c.created_at,
+      label: `${boatLabel(c.boat_id)} · ${cashTxLabels[c.type as keyof typeof cashTxLabels] ?? c.type}`,
+      amount: formatCurrency(c.amount),
+      approveAction: approveCashTransaction.bind(null, c.boat_id, c.id),
+    })),
+  ]
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .slice(0, FINANCIAL_TILE_ROWS);
   const fleetExpiringDocs = (expiringDocs ?? [])
     .filter(
       (d): d is typeof d & { expiry_date: string } =>
@@ -165,18 +211,7 @@ export default async function BoatsPage() {
             </div>
             <TileDetailRows rows={technicalApprovalRows} />
           </Link>
-          <Link
-            href="/approvals?type=financial"
-            className={`rounded-xl border p-2 hover:shadow-sm ${pendingFinancialCount > 0 ? "border-fleet-coral bg-fleet-coral/5" : "border-fleet-border bg-white"}`}
-          >
-            <div className="flex items-center gap-1 text-3xs leading-tight text-fleet-ink">
-              <Wallet size={14} className="shrink-0" /> <span>{t("approvals_financial")}</span>
-            </div>
-            <div className={`mt-1 text-base font-bold ${pendingFinancialCount > 0 ? "text-fleet-coral-text" : "text-fleet-moss-text"}`}>
-              {pendingFinancialCount}
-            </div>
-            <TileDetailRows rows={financialApprovalRows} />
-          </Link>
+          <FinancialApprovalTile total={pendingFinancialCount} items={financialApprovalItems} locale={locale} />
           <Link
             href="/technical/issues"
             className={`rounded-xl border p-2 hover:shadow-sm ${(fleetOpenIssuesCount ?? 0) > 0 ? "border-fleet-coral bg-fleet-coral/5" : "border-fleet-border bg-white"}`}
