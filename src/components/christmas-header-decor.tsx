@@ -77,14 +77,21 @@ export function ChristmasSnow() {
 // beard and cream brim readable against the white logo lines.
 const OUTLINE = "#19365c";
 
+// The hat is drawn on the logo circle itself (centre 50,50, radius ~45): the
+// cream brim is a band that follows the circle's top arc and overlaps its
+// frame, the red body rises from the brim's outer edge, and the whole hat leans
+// around the circle's centre so it stays seated on the curve.
 export function SantaHat() {
   return (
     <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-      <g transform="rotate(-10 50 10)">
-        <path d="M12 10 C10 -22 36 -46 68 -40 C86 -36 92 -14 88 10 Z" fill="#c8202f" />
-        <path d="M12 10 C10 -22 36 -46 68 -40 C54 -26 44 -8 42 10 Z" fill="#a31d2d" opacity="0.55" />
-        <rect x="4" y="2" width="92" height="17" rx="8.5" fill={CREAM} stroke={OUTLINE} strokeWidth="1.5" />
-        <circle cx="71" cy="-40" r="11" fill={CREAM} stroke={OUTLINE} strokeWidth="1.5" />
+      <g transform="rotate(-12 50 50)" strokeLinejoin="round">
+        <path d="M11.7 17.9 C6 -12 30 -44 64 -40 C90 -36 95 0 88.3 17.9 A50 50 0 0 0 11.7 17.9 Z" fill="#c8202f" />
+        <path d="M11.7 17.9 C6 -12 30 -44 64 -40 C50 -28 44 -10 44 6 Z" fill="#a31d2d" opacity="0.55" />
+        {/* Brim: a rounded band laid along the circle's own top arc (radius 45,
+            the frame) - navy outline stroke under a cream stroke. */}
+        <path d="M11.8 26.2 A45 45 0 0 1 88.2 26.2" fill="none" stroke={OUTLINE} strokeWidth="16.5" strokeLinecap="round" />
+        <path d="M11.8 26.2 A45 45 0 0 1 88.2 26.2" fill="none" stroke={CREAM} strokeWidth="13.5" strokeLinecap="round" />
+        <circle cx="66" cy="-40" r="10" fill={CREAM} stroke={OUTLINE} strokeWidth="1.5" />
       </g>
     </svg>
   );
@@ -93,12 +100,13 @@ export function SantaHat() {
 export function SantaBeard() {
   return (
     <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-      <g fill="#ffffff" stroke={OUTLINE} strokeWidth="1.5" strokeLinejoin="round">
-        <path d="M8 58 C20 70 34 62 50 68 C66 62 80 70 92 58 C94 82 74 108 50 112 C26 108 6 82 8 58 Z" />
-        <circle cx="30" cy="98" r="8" />
-        <circle cx="50" cy="106" r="9" />
-        <circle cx="70" cy="98" r="8" />
-      </g>
+      <path
+        d="M8 58 C20 70 34 62 50 68 C66 62 80 70 92 58 C94 82 74 108 50 112 C26 108 6 82 8 58 Z"
+        fill="#ffffff"
+        stroke={OUTLINE}
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

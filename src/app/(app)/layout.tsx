@@ -46,11 +46,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <div className="flex items-center gap-4">
               <div className={`relative shrink-0 ${christmas ? "mt-4 h-12 w-12" : ""}`}>
                 <Image
-                  src="/mys-logo.png"
+                  src="/mys-logo-white.png"
                   alt=""
                   width={40}
                   height={40}
-                  className={`block object-contain invert mix-blend-screen ${christmas ? "h-12 w-12" : "h-9 w-9"}`}
+                  className={`block object-contain ${christmas ? "h-12 w-12" : "h-9 w-9"}`}
                 />
                 {christmas && (
                   <>
