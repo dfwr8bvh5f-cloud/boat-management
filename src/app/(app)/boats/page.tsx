@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { QuickExpenseForm } from "@/components/quick-expense-form";
 import { QuickIssueForm } from "@/components/quick-issue-form";
-import { FleetDefectsBreakdown, DEFECT_SUMMARY_STATUSES, type DefectSummaryStatus } from "@/components/fleet-defects-breakdown";
+import { DefectStatusRows, DEFECT_SUMMARY_STATUSES, type DefectSummaryStatus } from "@/components/fleet-defects-breakdown";
 import { FleetBoatList } from "@/components/fleet-boat-list";
 import { DotsLoader } from "@/components/dots-loader";
 import { Plus, Wrench, Settings, ClipboardCheck, Wallet } from "lucide-react";
@@ -172,13 +172,12 @@ export default async function BoatsPage() {
             <div className={`mt-1 text-base font-bold ${(fleetOpenIssuesCount ?? 0) > 0 ? "text-fleet-coral-text" : "text-fleet-moss-text"}`}>
               {fleetOpenIssuesCount ?? 0}
             </div>
+            <DefectStatusRows counts={defectCounts} locale={locale} />
           </Link>
           <UpcomingServicesTile items={upcomingServices} locale={locale} />
           <ExpiringDocsTile docs={fleetExpiringDocs} locale={locale} />
         </div>
       </div>
-
-      <FleetDefectsBreakdown counts={defectCounts} locale={locale} />
 
       {expenseBoats.length > 0 && (
         <div className="group flex items-stretch gap-2 transition-[gap] duration-300 has-[details[open]]:gap-0">
