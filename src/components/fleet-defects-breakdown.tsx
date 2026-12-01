@@ -1,4 +1,4 @@
-import { getOpStatusLabels, OP_STATUS_TEXT_COLORS } from "@/lib/labels";
+import { getOpStatusLabels } from "@/lib/labels";
 import type { Locale } from "@/lib/i18n/dictionaries";
 import type { IssueOpStatus } from "@/lib/types/database";
 
@@ -15,15 +15,13 @@ export function DefectStatusRows({ counts, locale }: { counts: Record<DefectSumm
   const row = (s: DefectSummaryStatus) => (
     <div key={s} className="flex items-center justify-between gap-2 text-3xs leading-tight">
       <span className="truncate text-fleet-ink">{labels[s]}</span>
-      <span className="shrink-0 font-bold" style={{ color: OP_STATUS_TEXT_COLORS[s] }}>
-        {counts[s]}
-      </span>
+      <span className="shrink-0 text-fleet-ink">{counts[s]}</span>
     </div>
   );
   return (
-    <div className="mt-1.5 flex flex-col gap-0.5 border-t border-fleet-border pt-1.5">
+    <div className="mt-1.5 flex flex-col gap-0.5">
       {OPEN_DEFECT_STATUSES.map(row)}
-      <div className="mt-0.5 border-t border-fleet-border pt-1 opacity-70">{row("completed")}</div>
+      {row("completed")}
     </div>
   );
 }
