@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Anchor, ChevronDown, CheckCircle2, Clock, UserCheck, Wrench, XCircle } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { CustomSelect } from "@/components/custom-select";
 import { Chip } from "@/components/ui/chip";
 import { areaDisplayLabel, classificationDisplayLabel, getOpStatusLabels, OP_STATUS_COLORS, OP_STATUS_TEXT_COLORS } from "@/lib/labels";
@@ -13,16 +13,6 @@ import type { Issue, IssueOpStatus } from "@/lib/types/database";
 
 type IssueWithBoat = Issue & { boatName: string };
 type SortKey = "boat" | "date" | "status";
-
-const OP_STATUS_ICON: Record<IssueOpStatus, typeof Wrench> = {
-  not_started: Wrench,
-  pending: Clock,
-  awaiting_owner_approval: UserCheck,
-  shipyard: Anchor,
-  in_progress: Clock,
-  completed: CheckCircle2,
-  cancelled: XCircle,
-};
 
 const STATUS_ORDER: Record<IssueOpStatus, number> = {
   not_started: 0,
@@ -167,7 +157,6 @@ function IssueRow({
   opStatusLabels: Record<IssueOpStatus, string>;
   showBoatName: boolean;
 }) {
-  const StatusIcon = OP_STATUS_ICON[issue.op_status];
   const metaLine = [classificationDisplayLabel(locale, issue.classification), areaDisplayLabel(locale, issue.area), issue.location]
     .filter(Boolean)
     .join(" · ");
@@ -185,7 +174,7 @@ function IssueRow({
         style={{ color: OP_STATUS_TEXT_COLORS[issue.op_status], background: `${OP_STATUS_COLORS[issue.op_status]}26` }}
         className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold"
       >
-        <StatusIcon size={14} /> {opStatusLabels[issue.op_status]}
+        {opStatusLabels[issue.op_status]}
       </span>
     </Link>
   );

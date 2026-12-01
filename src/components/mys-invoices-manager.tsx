@@ -8,7 +8,7 @@ import { useDeferredValue, useMemo, useRef, useState, useTransition } from "reac
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
-import { Ban, CheckCircle2, Eye, FileText, Filter, GripVertical, Pencil, Receipt, ReceiptEuro, Search, Trash2, X } from "lucide-react";
+import { Eye, Filter, GripVertical, Pencil, ReceiptEuro, Search, Trash2, X } from "lucide-react";
 import {
   createMysInvoice,
   createMysClient,
@@ -49,14 +49,6 @@ const STATUS_CLASSES: Record<MysInvoiceStatus, string> = {
   paid: "bg-fleet-moss/15 text-fleet-moss-text",
   void: "bg-fleet-amber/15 text-fleet-amber-text",
   proforma: "bg-fleet-amber/15 text-fleet-amber-text",
-};
-
-const STATUS_ICON: Record<MysInvoiceStatus, typeof FileText> = {
-  draft: FileText,
-  sent: Receipt,
-  paid: CheckCircle2,
-  void: Ban,
-  proforma: FileText,
 };
 
 type InvoiceWithExtras = MysInvoice & {
@@ -1330,7 +1322,6 @@ export function MysInvoicesManager({
                   </div>
                   <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
                     {(() => {
-                      const StatusIcon = STATUS_ICON[inv.status];
                       // Same actions and rules as before: proforma / invoice /
                       // void, with the invoice's own current status always
                       // listed (checked) so paid/draft still show their label.
@@ -1352,7 +1343,6 @@ export function MysInvoicesManager({
                                 statusActionBusy && statusMenuId === inv.id ? "opacity-60" : ""
                               }`}
                             >
-                              <StatusIcon size={14} className="hidden shrink-0 sm:block" />
                               {statusLabels[inv.status]}
                             </div>
                           }

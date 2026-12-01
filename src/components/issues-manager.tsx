@@ -4,7 +4,7 @@ import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { useDeferredValue, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
-import { Anchor, Camera, CheckCircle2, Clock, Download, Filter, Info, Pencil, Printer, ReceiptEuro, Search, ShieldCheck, Trash2, UserCheck, Wrench, XCircle } from "lucide-react";
+import { Camera, Download, Filter, Info, Pencil, Printer, ReceiptEuro, Search, ShieldCheck, Trash2 } from "lucide-react";
 import {
   createIssue,
   updateIssue,
@@ -65,18 +65,6 @@ type IssueWithUrls = Issue & {
 };
 
 const inputClass = INPUT_CLASS_COMPACT;
-
-const OP_STATUS_ICON: Record<IssueOpStatus, typeof Wrench> = {
-  not_started: Wrench,
-  pending: Clock,
-  awaiting_owner_approval: UserCheck,
-  shipyard: Anchor,
-  // A different icon from "pending" so the two states differ by shape as well
-  // as by color.
-  in_progress: Wrench,
-  completed: CheckCircle2,
-  cancelled: XCircle,
-};
 
 // Statuses that mean "the work is over" - these issues move out of the
 // active list into a separate section at the bottom, same as a to-do list
@@ -839,7 +827,6 @@ export function IssuesManager({
   };
 
   const renderIssueRow = (issue: IssueWithUrls) => {
-    const StatusIcon = OP_STATUS_ICON[issue.op_status];
     const metaLine = [classificationDisplayLabel(locale, issue.classification), areaDisplayLabel(locale, issue.area), issue.location]
       .filter(Boolean)
       .join(" · ");
@@ -941,7 +928,6 @@ export function IssuesManager({
                   style={{ color: OP_STATUS_TEXT_COLORS[issue.op_status], background: `${OP_STATUS_COLORS[issue.op_status]}26` }}
                   className="flex items-center gap-1 whitespace-nowrap rounded-full ps-2 pe-1 py-1 text-3xs font-bold sm:ps-2.5 sm:pe-1.5 sm:text-xs"
                 >
-                  <StatusIcon size={14} className="hidden shrink-0 sm:block" />
                   {opStatusLabels[issue.op_status]}
                 </div>
               }
@@ -952,7 +938,7 @@ export function IssuesManager({
             style={{ color: OP_STATUS_TEXT_COLORS[issue.op_status], background: `${OP_STATUS_COLORS[issue.op_status]}26` }}
             className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-3xs font-bold sm:px-2.5 sm:text-xs"
           >
-            <StatusIcon size={14} className="hidden sm:block" /> {opStatusLabels[issue.op_status]}
+            {opStatusLabels[issue.op_status]}
           </span>
         )}
         {isManagement && issue.status === "pending" && (
