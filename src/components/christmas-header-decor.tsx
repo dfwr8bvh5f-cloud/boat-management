@@ -70,22 +70,34 @@ export function ChristmasSnow() {
   );
 }
 
-// Replaces the logo icon during the season: a red cap with a cream brim and
-// pompom, tilted slightly, drawn straight onto the blue bar (no box, no
-// border, no background). Sized to fill the logo slot and then some, so it is
-// recognisable at a glance on a phone.
+// Worn on the logo: both drawn in the logo's own coordinate space (the
+// overlay covers the logo box exactly, so they scale with the logo on every
+// screen) and extending past the box - the hat above it, the beard below.
+// The logo circle has radius ~46 around (50,50). Navy outlines keep the white
+// beard and cream brim readable against the white logo lines.
+const OUTLINE = "#19365c";
+
 export function SantaHat() {
   return (
-    <svg
-      aria-hidden
-      viewBox="2 0 96 90"
-      className="pointer-events-none block h-14 w-14 shrink-0 overflow-visible sm:h-16 sm:w-16"
-    >
-      <g transform="rotate(-10 50 55)">
-        <path d="M17 72 C18 38 42 12 72 17 C88 20 91 44 85 72 Z" fill="#c8202f" />
-        <path d="M17 72 C18 38 42 12 72 17 C58 26 44 44 40 72 Z" fill="#a31d2d" opacity="0.55" />
-        <rect x="9" y="62" width="82" height="22" rx="11" fill={CREAM} />
-        <circle cx="75" cy="15" r="11" fill={CREAM} />
+    <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+      <g transform="rotate(-10 50 10)">
+        <path d="M12 10 C10 -22 36 -46 68 -40 C86 -36 92 -14 88 10 Z" fill="#c8202f" />
+        <path d="M12 10 C10 -22 36 -46 68 -40 C54 -26 44 -8 42 10 Z" fill="#a31d2d" opacity="0.55" />
+        <rect x="4" y="2" width="92" height="17" rx="8.5" fill={CREAM} stroke={OUTLINE} strokeWidth="1.5" />
+        <circle cx="71" cy="-40" r="11" fill={CREAM} stroke={OUTLINE} strokeWidth="1.5" />
+      </g>
+    </svg>
+  );
+}
+
+export function SantaBeard() {
+  return (
+    <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+      <g fill="#ffffff" stroke={OUTLINE} strokeWidth="1.5" strokeLinejoin="round">
+        <path d="M8 58 C20 70 34 62 50 68 C66 62 80 70 92 58 C94 82 74 108 50 112 C26 108 6 82 8 58 Z" />
+        <circle cx="30" cy="98" r="8" />
+        <circle cx="50" cy="106" r="9" />
+        <circle cx="70" cy="98" r="8" />
       </g>
     </svg>
   );

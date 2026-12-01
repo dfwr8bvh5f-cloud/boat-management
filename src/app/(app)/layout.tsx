@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getTranslator } from "@/lib/i18n/locale";
 import { NotificationPrompt } from "@/components/notification-prompt";
 import { HeaderNavLink } from "@/components/header-nav-link";
-import { ChristmasSnow, SantaHat } from "@/components/christmas-header-decor";
+import { ChristmasSnow, SantaBeard, SantaHat } from "@/components/christmas-header-decor";
 import { DocumentViewerProvider } from "@/components/document-viewer";
 import { isChristmasSeason } from "@/lib/seasonal";
 import { todayLocalISO } from "@/lib/date-format";
@@ -44,19 +44,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="relative mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-4">
-              {christmas ? (
-                <SantaHat />
-              ) : (
-                <div className="relative shrink-0">
-                  <Image
-                    src="/mys-logo.png"
-                    alt=""
-                    width={40}
-                    height={40}
-                    className="block h-9 w-9 object-contain invert mix-blend-screen"
-                  />
-                </div>
-              )}
+              <div className={`relative shrink-0 ${christmas ? "mt-4 h-12 w-12" : ""}`}>
+                <Image
+                  src="/mys-logo.png"
+                  alt=""
+                  width={40}
+                  height={40}
+                  className={`block object-contain invert mix-blend-screen ${christmas ? "h-12 w-12" : "h-9 w-9"}`}
+                />
+                {christmas && (
+                  <>
+                    <SantaBeard />
+                    <SantaHat />
+                  </>
+                )}
+              </div>
               <div className="h-9 w-px shrink-0 bg-fleet-paper/20" />
               <div className="text-end">
                 <Link href="/" className="whitespace-nowrap font-brand text-xl font-light tracking-[0.08em] sm:text-2xl">
