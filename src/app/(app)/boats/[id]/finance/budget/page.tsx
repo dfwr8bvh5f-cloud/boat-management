@@ -4,9 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getCategoryLabels, getExpenseCategories, isSeparateBudgetCategory, SEPARATE_BUDGET_YEAR } from "@/lib/labels";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Columns2 } from "lucide-react";
 import { BudgetFigures, BudgetColumnHeader, BUDGET_ROW_GRID } from "@/components/budget-figures";
 import { BudgetCopyButton } from "@/components/budget-copy-button";
+import { BudgetPrevStrip } from "@/components/budget-prev-strip";
 import { BudgetCompareButton } from "@/components/budget-compare-button";
 import { BudgetCategoryCard } from "@/components/budget-category-card";
 import { BudgetPrintDocument, type BudgetPrintRow } from "@/components/budget-print-document";
@@ -19,10 +20,10 @@ export default async function BudgetPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ year?: string }>;
+  searchParams: Promise<{ year?: string; compare?: string }>;
 }) {
   const { id } = await params;
-  const { year: yearParam } = await searchParams;
+  const { year: yearParam, compare: compareParam } = await searchParams;
   const { boat, profile } = await getBoatContext(id);
   const canEdit = profile.role === "management";
   const currentYear = new Date().getFullYear();
@@ -75,6 +76,41 @@ export default async function BudgetPage({
   ]);
   const approvedExpenses = allApprovedExpenses.filter((e) => !isSeparateBudgetCategory(e.category));
 
+  // Side-by-side with last year (?compare=1): last year's budget lines and what
+  // was actually spent, per category. Only fetched when asked for.
+  const prevYear = budgetYear - 1;
+  const hasPrevYear = [...(flatYears ?? []), ...(subYears ?? [])].some((r) => r.year === prevYear);
+  const comparing = compareParam === "1" && hasPrevYear && budgetYear !== SEPARATE_BUDGET_YEAR;
+  const prevBudgetByCat = new Map<string, number>();
+  const prevLinesByCat = new Map<string, { name: string; amount: number }[]>();
+  const prevSpentByCat = new Map<string, number>();
+  if (comparing) {
+    const [{ data: pFlat }, { data: pSubs }, pExpenses] = await Promise.all([
+      supabase.from("budget_categories").select("*").eq("boat_id", boat.id).eq("year", prevYear),
+      supabase.from("budget_subcategories").select("*").eq("boat_id", boat.id).eq("year", prevYear).order("created_at"),
+      fetchAllRows<{ category: ExpenseCategory | null; amount: number }>((from, to) =>
+        supabase
+          .from("expenses")
+          .select("category, amount")
+          .eq("boat_id", boat.id)
+          .eq("status", "approved")
+          .gte("expense_date", `${prevYear}-01-01`)
+          .lte("expense_date", `${prevYear}-12-31`)
+          .is("parent_expense_id", null)
+          .is("archived_at", null)
+          .range(from, to)
+      ),
+    ]);
+    for (const sc of pSubs ?? []) prevLinesByCat.set(sc.category, [...(prevLinesByCat.get(sc.category) ?? []), { name: sc.name, amount: sc.amount }]);
+    for (const b of pFlat ?? []) prevBudgetByCat.set(b.category, b.amount);
+    for (const [cat, lines] of prevLinesByCat) prevBudgetByCat.set(cat, lines.reduce((sum, l) => sum + l.amount, 0));
+    for (const e of pExpenses) {
+      if (e.category && !isSeparateBudgetCategory(e.category)) prevSpentByCat.set(e.category, (prevSpentByCat.get(e.category) ?? 0) + e.amount);
+    }
+  }
+  const prevTotalBudget = categories.reduce((sum, k) => sum + (prevBudgetByCat.get(k) ?? 0), 0);
+  const prevTotalSpent = categories.reduce((sum, k) => sum + (prevSpentByCat.get(k) ?? 0), 0);
+
   const flatByCategory = new Map((flatBudgets ?? []).map((b) => [b.category, b.amount]));
   const subByCategory = new Map<string, typeof subcategories>();
   for (const sc of subcategories ?? []) {
@@ -119,7 +155,8 @@ export default async function BudgetPage({
   // Categories with no budget and no spend in this year are tucked into a
   // collapsed group (still editable there) so unused ones don't clutter the
   // list. If NOTHING has data yet (e.g. a freshly started year) show them all.
-  const hasData = (key: ExpenseCategory) => budgetOf(key) > 0 || (spentByCategory.get(key) ?? 0) > 0;
+  const hasData = (key: ExpenseCategory) =>
+    budgetOf(key) > 0 || (spentByCategory.get(key) ?? 0) > 0 || (comparing && ((prevBudgetByCat.get(key) ?? 0) > 0 || (prevSpentByCat.get(key) ?? 0) > 0));
   const anyData = categories.some(hasData);
   const visibleCategories = anyData ? categories.filter(hasData) : categories;
   const unusedCategories = anyData ? categories.filter((k) => !hasData(k)) : [];
@@ -135,6 +172,7 @@ export default async function BudgetPage({
       spent={spentByCategory.get(key) ?? 0}
       canEdit={canEdit}
       locale={locale}
+      prev={comparing ? { year: prevYear, budget: prevBudgetByCat.get(key) ?? 0, spent: prevSpentByCat.get(key) ?? 0, lines: prevLinesByCat.get(key) ?? [] } : undefined}
     />
   );
   const boatLogoUrl = boat.logo_path ? supabase.storage.from("boat-photos").getPublicUrl(boat.logo_path).data.publicUrl : null;
@@ -174,9 +212,17 @@ export default async function BudgetPage({
       {canEdit && budgetYear !== SEPARATE_BUDGET_YEAR && !dataYears.has(budgetYear) && dataYears.has(budgetYear - 1) && (
         <BudgetCopyButton boatId={boat.id} toYear={budgetYear} locale={locale} />
       )}
-      {dataYears.has(budgetYear - 1) && (
-        <div>
-          <BudgetCompareButton boatId={boat.id} fromYear={budgetYear - 1} locale={locale} />
+      {hasPrevYear && budgetYear !== SEPARATE_BUDGET_YEAR && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/boats/${boat.id}/finance/budget?year=${budgetYear}${comparing ? "" : "&compare=1"}`}
+            aria-pressed={comparing}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fleet-teal/40 ${comparing ? "border-fleet-navy bg-fleet-navy text-white" : "border-fleet-border bg-white text-fleet-navy hover:bg-fleet-paper"}`}
+          >
+            <Columns2 size={14} />
+            {t("budget_compare_toggle").replace("{year}", String(prevYear))}
+          </Link>
+          <BudgetCompareButton boatId={boat.id} fromYear={prevYear} locale={locale} />
         </div>
       )}
       <div className="rounded-xl border border-transparent bg-fleet-navy p-3 text-white sm:p-4">
@@ -184,6 +230,9 @@ export default async function BudgetPage({
           <div className="col-span-4 text-sm font-bold sm:col-span-1">{t("budget_word_annual")} {budgetYear}</div>
           <BudgetFigures budgeted={totalBudget} spent={totalSpent} locale={locale} tone="dark" labels="always" />
         </div>
+        {comparing && (
+          <BudgetPrevStrip year={prevYear} budgeted={totalBudget} prevBudget={prevTotalBudget} prevSpent={prevTotalSpent} locale={locale} tone="dark" />
+        )}
       </div>
 
       {separateCategories.length > 0 && (
