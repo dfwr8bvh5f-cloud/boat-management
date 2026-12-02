@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { BudgetFigures, BudgetColumnHeader, BUDGET_ROW_GRID } from "@/components/budget-figures";
 import { BudgetCopyButton } from "@/components/budget-copy-button";
+import { BudgetCompareButton } from "@/components/budget-compare-button";
 import { BudgetCategoryCard } from "@/components/budget-category-card";
 import { BudgetPrintDocument, type BudgetPrintRow } from "@/components/budget-print-document";
 import { PrintButton } from "@/components/print-button";
@@ -172,6 +173,11 @@ export default async function BudgetPage({
       </nav>
       {canEdit && budgetYear !== SEPARATE_BUDGET_YEAR && !dataYears.has(budgetYear) && dataYears.has(budgetYear - 1) && (
         <BudgetCopyButton boatId={boat.id} toYear={budgetYear} locale={locale} />
+      )}
+      {dataYears.has(budgetYear - 1) && (
+        <div>
+          <BudgetCompareButton boatId={boat.id} fromYear={budgetYear - 1} locale={locale} />
+        </div>
       )}
       <div className="rounded-xl border border-transparent bg-fleet-navy p-3 text-white sm:p-4">
         <div className={BUDGET_ROW_GRID}>
