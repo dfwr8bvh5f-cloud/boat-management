@@ -70,7 +70,14 @@ export function ExpiringDocsTile({ docs, locale }: { docs: ExpiringDoc[]; locale
           {visibleDocs.length}
         </div>
         <TileDetailRows
-          rows={visibleDocs.map((d) => ({ key: d.id, label: `${d.boatName} · ${d.name}`, value: formatDateDisplay(d.expiryDate) }))}
+          rows={visibleDocs.map((d) => ({
+            key: d.id,
+            label: `${d.boatName} · ${d.name}`,
+            value: formatDateDisplay(d.expiryDate),
+            onCheck: () => doAcknowledge(d),
+            checkLabel: t("acknowledge_expiry_cta"),
+            checkDisabled: acknowledgingId === d.id,
+          }))}
         />
       </button>
 
