@@ -3,7 +3,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { reconcile, type AppTxn, type BankTxn, type ReconciliationRecordType } from "@/lib/reconciliation-engine";
-import { findAlreadyRecordedIndices } from "@/lib/bank-statement-dedup";
+import { findAlreadyRecordedIndices, matchesAlreadyRecordedLine } from "@/lib/bank-statement-dedup";
 import { extractBankStatementLines, isExcelStatementFile, SUPPORTED_STATEMENT_TYPES } from "@/lib/bank-statement-ocr";
 import { importBankStatementLines } from "@/lib/actions/bank-statement";
 import type { BankStmtLineType } from "@/lib/types/database";
@@ -279,7 +279,14 @@ async function matchLines(
       // it again on every new scan would defeat the point of archiving it.
       if (r.status === "missing_in_bank" || r.status === "possible_duplicate") {
         for (const a of r.appItems) {
-          if (!a.fromArchive && !alreadyLinkedIds.has(a.id) && a.date >= exactMin && a.date <= exactMax) unmatchedExisting.push(toRecord(a));
+          if (
+            !a.fromArchive &&
+            !alreadyLinkedIds.has(a.id) &&
+            a.date >= exactMin &&
+            a.date <= exactMax &&
+            !matchesAlreadyRecordedLine(a, existingLines ?? [])
+          )
+            unmatchedExisting.push(toRecord(a));
         }
       }
       continue;

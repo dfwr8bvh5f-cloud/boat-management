@@ -47,3 +47,18 @@ export function findAlreadyRecordedIndices(
   });
   return result;
 }
+
+// An app record that exactly matches (same date, same amount) a bank line
+// ALREADY saved from an earlier scan is accounted for - it must not be
+// reported as "not found on the statement" just because that line was kept
+// out of this scan's matching pass (see findAlreadyRecordedIndices) and the
+// record itself was never linked to it (e.g. its payment method isn't
+// card/bank_transfer, so the import-time auto-link skipped it). Exact
+// date + amount only, never fuzzy - a false "missing" is worse than a miss.
+export function matchesAlreadyRecordedLine(
+  record: { amount: number; date: string },
+  existing: { tx_date: string; amount: number }[]
+): boolean {
+  const amount = Math.round(record.amount * 100);
+  return existing.some((l) => l.tx_date === record.date && Math.round(l.amount * 100) === amount);
+}
