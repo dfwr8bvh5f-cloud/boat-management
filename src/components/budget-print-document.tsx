@@ -89,8 +89,8 @@ export function BudgetPrintDocument({
       <div dir="ltr" className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           {boatLogoUrl && (
-            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg">
-              <Image src={boatLogoUrl} alt="" fill sizes="56px" className="object-contain" />
+            <div className="relative h-20 w-44 shrink-0 overflow-hidden rounded-lg">
+              <Image src={boatLogoUrl} alt="" fill sizes="176px" className="object-contain" />
             </div>
           )}
           <div className="relative h-14 w-14 shrink-0 overflow-hidden">
