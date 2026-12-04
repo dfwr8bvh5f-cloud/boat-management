@@ -134,9 +134,9 @@ export function FinancialReportDocument({
             </div>
           )}
         </div>
-        <div className="relative flex h-16 w-16 shrink-0 items-center justify-center print:h-14 print:w-14">
+        <div className="relative flex h-24 w-48 shrink-0 items-center justify-center print:h-20 print:w-44">
           {logoUrl ? (
-            <Image src={logoUrl} alt="" fill sizes="64px" className="object-contain" />
+            <Image src={logoUrl} alt="" fill sizes="192px" className="object-contain" />
           ) : (
             <Ship size={28} className="text-fleet-brass" />
           )}
