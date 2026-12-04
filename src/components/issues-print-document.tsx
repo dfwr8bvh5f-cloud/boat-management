@@ -3,7 +3,6 @@ import { CircleAlert, CircleCheck, Clock, Ship, ShieldCheck, Wrench } from "luci
 // Static import (not the lazy wrapper) so the donut is already in the HTML
 // when the page is printed - same reasoning as FinancialReportDocument.
 import { CategoryPieChartFixed } from "@/components/category-pie-chart-fixed";
-import { ReportKpiCard } from "@/components/report-kpi-card";
 import { formatDateDisplay, todayLocalISO } from "@/lib/date-format";
 import { areaDisplayLabel, classificationDisplayLabel, OP_STATUS_COLORS, OP_STATUS_TEXT_COLORS } from "@/lib/labels";
 import { buildIssuesReport, isUnderWarranty, issueLoggedDate, type ReportGroupKey } from "@/lib/issues-report";
@@ -276,23 +275,30 @@ export function IssuesPrintDocument({
         {readingParts.length > 0 && (
           <section className="border-b py-5 print:break-inside-avoid print:py-4" style={{ borderColor: DIVIDER }}>
             <h2 className={sectionTitleClass}>{readingParts.join(", ")}</h2>
-            <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4 print:mt-2 print:grid-cols-4 print:gap-3">
-              {[...engines, ...generators].map((m) => (
-                <ReportKpiCard
-                  key={m.name}
-                  label={m.name}
-                  value={`${m.hours.toLocaleString("en-US")} ${t("report_hours_unit")}`}
-                  subLabel={t("report_measured_on", { date: formatDateDisplay(m.weekOf) })}
-                />
+            {/* One row for every reading card, however many there are. The card uses the report's own literal divider border and no shadow (the shared ReportKpiCard's border-fleet-border class + shadow-sm print as a doubled, differently-coloured frame - see DIVIDER above). */}
+            <div
+              className="mt-3 grid gap-3 print:mt-2 print:gap-2"
+              style={{ gridTemplateColumns: `repeat(${engines.length + generators.length + (fuel ? 1 : 0)}, minmax(0, 1fr))` }}
+            >
+              {[
+                ...[...engines, ...generators].map((m) => ({
+                  key: m.name,
+                  label: m.name,
+                  value: `${m.hours.toLocaleString("en-US")} ${t("report_hours_unit")}`,
+                  weekOf: m.weekOf,
+                })),
+                ...(fuel ? [{ key: "fuel", label: t("report_fuel_level"), value: fuel.status, weekOf: fuel.weekOf }] : []),
+              ].map((r) => (
+                <div key={r.key} className="flex flex-col gap-1 rounded-lg border bg-white p-3 print:break-inside-avoid" style={{ borderColor: DIVIDER, ...exact }}>
+                  <div className="text-2xs font-medium tracking-wide text-fleet-ink uppercase">{r.label}</div>
+                  <div className="text-lg font-semibold text-fleet-navy break-words" dir="ltr">
+                    {r.value}
+                  </div>
+                  <div className="text-xs text-fleet-ink" dir="ltr">
+                    {t("report_measured_on", { date: formatDateDisplay(r.weekOf) })}
+                  </div>
+                </div>
               ))}
-              {fuel && (
-                <ReportKpiCard
-                  label={t("report_fuel_level")}
-                  value={fuel.status}
-                  numeric={false}
-                  subLabel={t("report_measured_on", { date: formatDateDisplay(fuel.weekOf) })}
-                />
-              )}
             </div>
           </section>
         )}
