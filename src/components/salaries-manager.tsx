@@ -639,7 +639,14 @@ function SalaryEditForm({
   const [draftAmount, setDraftAmount] = useState("");
   const [draftDescription, setDraftDescription] = useState("");
   const [extraSign, setExtraSign] = useState<1 | -1>(1);
-  const serializedItems = serializeAdjustments(items);
+  // The entry still being typed counts right away (total, Bank/Cash
+  // re-balance, and what a Save of the whole form stores) - same live
+  // behaviour as before there were several lines - rather than only after
+  // its own small Save button.
+  const draftMagnitude = addingExtra ? Math.abs(Number(draftAmount) || 0) : 0;
+  const serializedItems = serializeAdjustments(
+    draftMagnitude > 0 ? [...items, { amount: extraSign * draftMagnitude, description: draftDescription }] : items
+  );
   const bonus = serializedItems.bonus_amount ?? 0;
   const [cash, setCash] = useState(period?.cash_amount != null ? String(period.cash_amount) : "");
   const [bank, setBank] = useState(period?.bank_amount != null ? String(period.bank_amount) : "");
