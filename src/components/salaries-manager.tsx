@@ -30,6 +30,7 @@ import { translate } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/dictionaries";
 import type { MysStaff, SalaryPeriod, Staff, StaffLoan, StaffLoanRepayment } from "@/lib/types/database";
 import { formatCurrency, formatCurrencySigned, round2 } from "@/lib/money";
+import { parseAdjustments, serializeAdjustments, type SalaryAdjustment } from "@/lib/salary-adjustments";
 import { formatDateDisplay, todayLocalISO } from "@/lib/date-format";
 import { FORM_CARD_CLASS, INPUT_CLASS, INPUT_CLASS_COMPACT } from "@/lib/ui-classes";
 
@@ -369,6 +370,8 @@ function SalaryRow({
     ? round2((period.full_month ? period.base_amount : (period.prorated_amount ?? 0)) + (period.bonus_amount ?? 0))
     : base;
 
+  const periodItems = period ? parseAdjustments(period.bonus_amount, period.bonus_description) : [];
+
   if (editing) {
     return (
       <SalaryEditForm
@@ -403,17 +406,16 @@ function SalaryRow({
           {/* A period that wasn't paid in full - a partial month, an extra,
               or a deduction - says so right here, not only once the edit
               form is opened. */}
-          {period && (!period.full_month || (period.bonus_amount ?? 0) !== 0) && (
-            <div className="truncate text-2xs text-fleet-ink">
-              {!period.full_month && t("salaries_partial_period_label")}
-              {!period.full_month && (period.bonus_amount ?? 0) !== 0 && "  ·  "}
-              {(period.bonus_amount ?? 0) !== 0 && (
-                <span className={period.bonus_amount! < 0 ? "text-fleet-coral-text" : undefined}>
-                  {period.bonus_amount! > 0 ? t("salaries_extra_label") : t("salaries_deduction_label")}:{" "}
-                  <span dir="ltr">{period.bonus_amount! > 0 ? `+${formatCurrency(period.bonus_amount!)}` : formatCurrencySigned(period.bonus_amount!)}</span>
-                  {period.bonus_description && ` - ${period.bonus_description}`}
-                </span>
-              )}
+          {period && (!period.full_month || periodItems.length > 0) && (
+            <div className="flex flex-col text-2xs text-fleet-ink">
+              {!period.full_month && <div className="truncate">{t("salaries_partial_period_label")}</div>}
+              {periodItems.map((item, idx) => (
+                <div key={idx} className={`truncate ${item.amount < 0 ? "text-fleet-coral-text" : ""}`}>
+                  {t(item.amount > 0 ? "salaries_extra_label" : "salaries_deduction_label")}:{" "}
+                  <span dir="ltr">{item.amount > 0 ? `+${formatCurrency(item.amount)}` : formatCurrencySigned(item.amount)}</span>
+                  {item.description && ` - ${item.description}`}
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -625,15 +627,20 @@ function SalaryEditForm({
   const [baseAmount, setBaseAmount] = useState(String(period?.base_amount ?? baseSalary));
   const [leftDuringMonth, setLeftDuringMonth] = useState(period ? !period.full_month : false);
   const [leftDate, setLeftDate] = useState(period?.left_date ?? "");
-  const [bonus, setBonus] = useState(period?.bonus_amount != null ? String(period.bonus_amount) : "");
-  const [bonusDescription, setBonusDescription] = useState(period?.bonus_description ?? "");
+  // Any number of extras and deductions (see src/lib/salary-adjustments.ts
+  // for how they're stored). They sit alongside each other - a person can
+  // have a deduction and an extra in the same month, or several of either.
+  const [items, setItems] = useState<SalaryAdjustment[]>(() => parseAdjustments(period?.bonus_amount ?? null, period?.bonus_description ?? null));
   const [addingExtra, setAddingExtra] = useState(false);
-  // One shared amount+description pair covers both an extra payment and a
-  // deduction (loan repayment, an advance, anything else that comes up) -
-  // the only difference is the sign it's saved with. The amount field
-  // itself always shows a plain positive magnitude; this just tracks which
-  // button opened the form so the sign can be applied underneath.
-  const [extraSign, setExtraSign] = useState<1 | -1>(period?.bonus_amount != null && period.bonus_amount < 0 ? -1 : 1);
+  // One shared amount+description pair is the entry being typed right now,
+  // for either an extra or a deduction - the only difference is the sign it
+  // is saved with. The amount field itself always shows a plain positive
+  // magnitude; extraSign just tracks which button opened the form.
+  const [draftAmount, setDraftAmount] = useState("");
+  const [draftDescription, setDraftDescription] = useState("");
+  const [extraSign, setExtraSign] = useState<1 | -1>(1);
+  const serializedItems = serializeAdjustments(items);
+  const bonus = serializedItems.bonus_amount ?? 0;
   const [cash, setCash] = useState(period?.cash_amount != null ? String(period.cash_amount) : "");
   const [bank, setBank] = useState(period?.bank_amount != null ? String(period.bank_amount) : "");
   // Paid by bank by default (her explicit call) - the Bank/Cash boxes only
@@ -663,7 +670,7 @@ function SalaryEditForm({
   const daysWorked = leftDate ? Number(leftDate.slice(8, 10)) : null;
   const prorated = leftDuringMonth && daysWorked != null ? round2(((Number(baseAmount) || 0) / dim) * daysWorked) : null;
   const effectiveBase = leftDuringMonth ? (prorated ?? 0) : Number(baseAmount) || 0;
-  const total = round2(effectiveBase + (Number(bonus) || 0));
+  const total = round2(effectiveBase + bonus);
 
   // In a split payment the Bank/Cash boxes are their own saved numbers, so a
   // change to the total (a deduction, an extra, a new base, a leave date) used
@@ -769,8 +776,8 @@ function SalaryEditForm({
         </div>
       )}
 
-      <input type="hidden" name="bonus_amount" value={bonus} />
-      <input type="hidden" name="bonus_description" value={bonusDescription} />
+      <input type="hidden" name="bonus_amount" value={serializedItems.bonus_amount ?? ""} />
+      <input type="hidden" name="bonus_description" value={serializedItems.bonus_description ?? ""} />
 
       {activeLoan && (
         <div className="flex flex-col gap-1.5 rounded-lg border border-fleet-coral/40 bg-fleet-coral/5 p-2">
@@ -866,11 +873,28 @@ function SalaryEditForm({
         </button>
       )}
 
-      {/* Extra/deduction - one shared amount+description pair, saved
-          positive (an extra payment) or negative (a deduction - loan
-          repayment, an advance, anything else that comes up) depending on
-          which of the two small buttons opened it. A compact one-line
-          summary once set, two small (not full-width) buttons otherwise. */}
+      {/* Extras and deductions - any number of each. Every saved line shows
+          as a compact row with its own remove button; the two small buttons
+          (add extra / add deduction) stay available underneath so another
+          one can always be added, including a deduction alongside an extra
+          or a second one of the same kind. */}
+      {items.map((item, idx) => (
+        <div key={idx} className="flex items-center justify-between gap-2 rounded-lg border border-fleet-border px-2.5 py-1.5 text-xs">
+          <span className={`truncate font-semibold ${item.amount < 0 ? "text-fleet-coral-text" : "text-fleet-navy"}`}>
+            {t(item.amount > 0 ? "salaries_extra_label" : "salaries_deduction_label")}:{" "}
+            <span dir="ltr">{item.amount > 0 ? `+${formatCurrency(item.amount)}` : formatCurrencySigned(item.amount)}</span>
+            {item.description && ` - ${item.description}`}
+          </span>
+          <button
+            type="button"
+            onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))}
+            aria-label={t("remove_word")}
+            className="shrink-0 text-fleet-ink hover:text-fleet-coral-text"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      ))}
       {addingExtra ? (
         <div className="flex flex-col gap-2 rounded-lg border border-fleet-border bg-fleet-paper/40 p-2">
           <div className="grid grid-cols-2 gap-2">
@@ -883,11 +907,8 @@ function SalaryEditForm({
                 step="0.01"
                 min="0"
                 autoFocus
-                value={bonus ? String(Math.abs(Number(bonus))) : ""}
-                onChange={(e) => {
-                  const magnitude = Math.abs(Number(e.target.value) || 0);
-                  setBonus(magnitude ? String(extraSign * magnitude) : "");
-                }}
+                value={draftAmount}
+                onChange={(e) => setDraftAmount(e.target.value)}
                 onWheel={(e) => e.currentTarget.blur()}
                 className={INPUT_CLASS_COMPACT}
               />
@@ -897,8 +918,8 @@ function SalaryEditForm({
                 {t(extraSign === 1 ? "salaries_extra_description_field" : "salaries_deduction_description_field")}
               </label>
               <input
-                value={bonusDescription}
-                onChange={(e) => setBonusDescription(e.target.value)}
+                value={draftDescription}
+                onChange={(e) => setDraftDescription(e.target.value)}
                 placeholder={t(extraSign === 1 ? "salaries_extra_description_field" : "salaries_deduction_description_field")}
                 className={INPUT_CLASS_COMPACT}
               />
@@ -910,36 +931,29 @@ function SalaryEditForm({
               size="compact"
               className="flex-1"
               onClick={() => {
-                setBonus("");
-                setBonusDescription("");
+                setDraftAmount("");
+                setDraftDescription("");
                 setAddingExtra(false);
               }}
             >
               {t("close_word")}
             </Button>
-            <Button size="compact" className="flex-1" onClick={() => setAddingExtra(false)}>
+            <Button
+              size="compact"
+              className="flex-1"
+              onClick={() => {
+                const magnitude = Math.abs(Number(draftAmount) || 0);
+                if (magnitude > 0) {
+                  setItems((prev) => [...prev, { amount: round2(extraSign * magnitude), description: draftDescription.trim() }]);
+                }
+                setDraftAmount("");
+                setDraftDescription("");
+                setAddingExtra(false);
+              }}
+            >
               {t("save_word")}
             </Button>
           </div>
-        </div>
-      ) : bonus && Number(bonus) !== 0 ? (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-fleet-border px-2.5 py-1.5 text-xs">
-          <span className={`truncate font-semibold ${Number(bonus) < 0 ? "text-fleet-coral-text" : "text-fleet-navy"}`}>
-            {t(Number(bonus) > 0 ? "salaries_extra_label" : "salaries_deduction_label")}:{" "}
-            <span dir="ltr">{Number(bonus) > 0 ? `+${formatCurrency(Number(bonus))}` : formatCurrencySigned(Number(bonus))}</span>
-            {bonusDescription && ` - ${bonusDescription}`}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setBonus("");
-              setBonusDescription("");
-            }}
-            aria-label={t("remove_word")}
-            className="shrink-0 text-fleet-ink hover:text-fleet-coral-text"
-          >
-            <X size={14} />
-          </button>
         </div>
       ) : (
         <div className="flex w-fit gap-2">

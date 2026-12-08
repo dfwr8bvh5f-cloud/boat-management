@@ -1,5 +1,6 @@
 "use server";
 
+import { parseAdjustments } from "@/lib/salary-adjustments";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireManagement } from "@/lib/auth";
@@ -277,12 +278,12 @@ export async function markSalaryPeriodPaid(periodId: string, method?: "cash" | "
   // the one piece here she actually wrote herself.
   const noteParts: string[] = [];
   if (period.notes) noteParts.push(period.notes);
-  if (period.bonus_amount && period.bonus_amount > 0) {
-    noteParts.push(
-      `Salary: ${formatCurrency(baseAmount)}, Extra: ${formatCurrency(period.bonus_amount)}${
-        period.bonus_description ? ` - ${period.bonus_description}` : ""
-      }`
+  const adjustments = parseAdjustments(period.bonus_amount, period.bonus_description);
+  if (adjustments.length > 0) {
+    const lines = adjustments.map(
+      (a) => `${a.amount > 0 ? "Extra" : "Deduction"}: ${formatCurrency(Math.abs(a.amount))}${a.description ? ` - ${a.description}` : ""}`
     );
+    noteParts.push(`Salary: ${formatCurrency(baseAmount)}, ${lines.join(", ")}`);
   }
   if (!period.full_month && period.left_date && period.days_worked != null) {
     noteParts.push(`Worked ${period.days_worked} of ${period.days_in_month} days, ended ${period.left_date}`);
