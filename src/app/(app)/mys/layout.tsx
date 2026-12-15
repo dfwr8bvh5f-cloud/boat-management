@@ -28,6 +28,7 @@ export default async function MysLayout({ children }: { children: React.ReactNod
         {/* Clients is hidden from the main row on purpose - the page itself
             (/mys/clients) still exists and works, it's just not a top tab. */}
         <TabLink href="/mys/salaries" label={t("mys_nav_salaries")} icon="salaries" />
+        <TabLink href="/mys/financial-overview" label={t("mys_nav_financial_overview")} icon="financialOverview" />
         {/* Pinned to the physical far-right of the row in both directions
             (last in LTR, first in RTL). */}
         <TabLink
