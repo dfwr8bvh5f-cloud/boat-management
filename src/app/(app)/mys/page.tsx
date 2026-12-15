@@ -60,6 +60,9 @@ export default async function MysDashboardPage() {
   const incomeThisYearTotal = sum(incomeThisYear);
 
   const outstandingDebtsTotal = openDebts.total;
+  // Status of each period: income minus expenses (profit when >= 0, loss otherwise).
+  const monthNet = Math.round((incomeThisMonthTotal - expensesThisMonthTotal) * 100) / 100;
+  const yearNet = Math.round((incomeThisYearTotal - expensesThisYearTotal) * 100) / 100;
 
   // Management-fee billing reminder (see src/lib/mys-management-fees.ts) -
   // evaluated here in "today, in Athens" calendar terms (see
@@ -96,36 +99,31 @@ export default async function MysDashboardPage() {
         {!reminderVisible && <div className="flex flex-wrap items-center gap-2">{pageActions}</div>}
       </>} />
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-        <ReportKpiCard
-          label={t("mys_income_month")}
-          value={formatCurrency(incomeThisMonthTotal)}
-          tone="positive"
-          href="/mys/income"
-          compact
-        />
-        <ReportKpiCard
-          label={t("mys_income_year")}
-          value={formatCurrency(incomeThisYearTotal)}
-          tone="positive"
-          href="/mys/income"
-          compact
-        />
-        <ReportKpiCard
-          label={t("mys_expenses_month")}
-          value={formatCurrency(expensesThisMonthTotal)}
-          tone="neutral"
-          href="/mys/expenses"
-          compact
-        />
-        <ReportKpiCard
-          label={t("mys_expenses_year")}
-          value={formatCurrency(expensesThisYearTotal)}
-          tone="neutral"
-          href="/mys/expenses"
-          compact
-        />
-        <ReportKpiCard label={t("mys_outstanding_debts")} value={formatCurrency(outstandingDebtsTotal)} tone="neutral" href="/mys/debts" compact />
+      {/* Income next to expenses, then the status (profit / loss) of that same period: month on the first row, year on the second. Expenses read as a negative in red; the status is green for profit, red for a loss. */}
+      <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-3 gap-2">
+          <ReportKpiCard label={t("mys_income_month")} value={formatCurrency(incomeThisMonthTotal)} tone="positive" href="/mys/income" compact />
+          <ReportKpiCard label={t("mys_expenses_month")} value={formatCurrency(-expensesThisMonthTotal)} tone="negative" href="/mys/expenses" compact />
+          <ReportKpiCard
+            label={t(monthNet >= 0 ? "mys_profit_month" : "mys_loss_month")}
+            value={formatCurrency(monthNet)}
+            tone={monthNet >= 0 ? "positive" : "negative"}
+            compact
+          />
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <ReportKpiCard label={t("mys_income_year")} value={formatCurrency(incomeThisYearTotal)} tone="positive" href="/mys/income" compact />
+          <ReportKpiCard label={t("mys_expenses_year")} value={formatCurrency(-expensesThisYearTotal)} tone="negative" href="/mys/expenses" compact />
+          <ReportKpiCard
+            label={t(yearNet >= 0 ? "mys_profit_year" : "mys_loss_year")}
+            value={formatCurrency(yearNet)}
+            tone={yearNet >= 0 ? "positive" : "negative"}
+            compact
+          />
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <ReportKpiCard label={t("mys_outstanding_debts")} value={formatCurrency(outstandingDebtsTotal)} tone="negative" href="/mys/debts" compact />
+        </div>
       </div>
 
       <MysManagementFeeReminder
