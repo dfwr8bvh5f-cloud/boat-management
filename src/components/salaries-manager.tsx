@@ -143,7 +143,7 @@ export function SalariesManager({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("salaries_title")} actions={<>
+      <PageHeader title={t("salaries_title")} actions={<div className="flex flex-wrap items-center gap-2">
 <Button type="button" onClick={() => setShowAddStaff((s) => !s)}>
           <AddToggleLabel open={showAddStaff} label={t("salaries_add_staff_button")} closeLabel={t("close_word")} />
         </Button>
@@ -168,7 +168,7 @@ export function SalariesManager({
             <ChevronRight size={16} className="rtl:rotate-180" />
           </Link>
         </div>
-</>} />
+</div>} />
 
       {showAddStaff && <AddStaffForm locale={locale} boats={boats} onDone={() => setShowAddStaff(false)} />}
 
