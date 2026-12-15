@@ -46,7 +46,7 @@ const model = (d: FoData, s: FoSettings = defaultSettings()) => buildModel(d, s)
 describe("recurring revenue & payroll assumptions", () => {
   it("matches the confirmed fee schedule", () => {
     const r = recurringRevenue(defaultSettings());
-    expect(r).toMatchObject({ managedCount: 9, guardedCount: 2, technicalCount: 2, managementMonthly: 12800, guardingMonthly: 1050, recurringMonthly: 13850, recurringAnnual: 166200, managementAnnual: 153600, guardingAnnual: 12600, storageMonthly: 372 });
+    expect(r).toMatchObject({ managedCount: 9, guardedCount: 2, technicalCount: 2, managementMonthly: 12800, guardingMonthly: 1050, recurringMonthly: 13850, recurringAnnual: 166200, managementAnnual: 153600, guardingAnnual: 12600, storageMonthly: 465 });
   });
   it("matches the payroll tables incl. 14 salaries", () => {
     const p = payrollNormalised(defaultSettings());
@@ -206,7 +206,7 @@ describe("P&L, forecast and KPIs", () => {
     expect(pnl.forecast).toBe(true);
     expect(pnl.total.rev_management).toBe(153600);
     expect(pnl.total.rev_guarding).toBe(12600);
-    expect(pnl.total.rev_storage).toBe(4464);
+    expect(pnl.total.rev_storage).toBe(5580);
     expect(pnl.total.ox_salaries + pnl.total.ox_bonus).toBeCloseTo(106400, 0);
     expect(pnl.total.ox_et).toBe(48000);
   });
@@ -226,7 +226,7 @@ describe("P&L, forecast and KPIs", () => {
   });
   it("KPI run-rate uses the assumptions and labels break-even as running costs", () => {
     const k = buildKpis(model(data({ income: [inc({ amount: 1, client_name: "MA BELLE", income_date: "2026-01-05" })] })));
-    expect(k).toMatchObject({ managed: 9, guarded: 2, mrr: 13850, arr: 166200, storageMonthly: 372 });
+    expect(k).toMatchObject({ managed: 9, guarded: 2, mrr: 13850, arr: 166200, storageMonthly: 465 });
     expect(k.payrollMonthly).toBe(12866.67);
     expect(k.breakEven).toBe(k.runningCosts);
   });

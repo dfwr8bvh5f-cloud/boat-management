@@ -26,7 +26,10 @@ export const DEFAULT_YACHTS: YachtAssumption[] = [
   y("STORM OF LONDON", "technical", null),
 ];
 
-export const DEFAULT_STORAGE: StorageAssumption[] = [{ id: "s-samara", yacht: "SAMARA", monthlyFee: 372 }];
+export const DEFAULT_STORAGE: StorageAssumption[] = [
+  { id: "s-samara", yacht: "SAMARA", monthlyFee: 372 },
+  { id: "s-roga-li", yacht: "ROGA LI", monthlyFee: 93 },
+];
 
 export const DEFAULT_ADVANCES: AdvanceAssumption[] = [
   // Paid EUR 3,000 for Oct-Dec 2026: EUR 1,000 per service month.
