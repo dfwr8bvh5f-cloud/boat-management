@@ -4,7 +4,7 @@ import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { useDeferredValue, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
-import { Camera, Download, Filter, Info, Pencil, Printer, ReceiptEuro, Search, ShieldCheck, Trash2 } from "lucide-react";
+import { Camera, Download, FileText, Filter, Info, Pencil, Printer, ReceiptEuro, Search, ShieldCheck, Trash2 } from "lucide-react";
 import {
   createIssue,
   updateIssue,
@@ -44,6 +44,8 @@ import {
 } from "@/lib/labels";
 import { useFileDrop } from "@/lib/use-file-drop";
 import { downloadCsv } from "@/lib/csv-export";
+import { downloadPdf } from "@/lib/pdf-export";
+import { LOCALE_INFO } from "@/lib/i18n/constants";
 import { translate } from "@/lib/i18n/translate";
 import { MAX_SCAN_FILE_BYTES, isPdfUrl } from "@/lib/upload";
 import { compressImageToLimit, HeicUnsupportedError } from "@/lib/image-compress";
@@ -802,29 +804,27 @@ export function IssuesManager({
     );
   };
 
-  const exportCsv = () => {
-    downloadCsv(
-      "issues.csv",
-      [
-        ...(boats ? [t("boat_word")] : []),
-        t("issue_entered_date"),
-        t("issue_title_f"),
-        t("issue_classification"),
-        t("issue_area"),
-        t("issue_location"),
-        t("status_word"),
-      ],
-      filtered.map((issue) => [
-        ...(boats ? [issue.boatName ?? ""] : []),
-        formatDateDisplay(issueDisplayDate(issue)),
-        issue.title,
-        classificationDisplayLabel(locale, issue.classification),
-        areaDisplayLabel(locale, issue.area),
-        issue.location ?? "",
-        opStatusLabels[issue.op_status],
-      ])
-    );
-  };
+  const exportHeader = [
+    ...(boats ? [t("boat_word")] : []),
+    t("issue_entered_date"),
+    t("issue_title_f"),
+    t("issue_classification"),
+    t("issue_area"),
+    t("issue_location"),
+    t("status_word"),
+  ];
+  const exportRows = () =>
+    filtered.map((issue) => [
+      ...(boats ? [issue.boatName ?? ""] : []),
+      formatDateDisplay(issueDisplayDate(issue)),
+      issue.title,
+      classificationDisplayLabel(locale, issue.classification),
+      areaDisplayLabel(locale, issue.area),
+      issue.location ?? "",
+      opStatusLabels[issue.op_status],
+    ]);
+  const exportCsv = () => downloadCsv("issues.csv", exportHeader, exportRows());
+  const exportPdf = () => downloadPdf(t("issues_title"), exportHeader, exportRows(), LOCALE_INFO[locale].dir);
 
   const renderIssueRow = (issue: IssueWithUrls) => {
     const metaLine = [classificationDisplayLabel(locale, issue.classification), areaDisplayLabel(locale, issue.area), issue.location]
@@ -1007,6 +1007,9 @@ export function IssuesManager({
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="secondary" size="compact" onClick={exportCsv}>
               <Download size={14} /> {t("export_excel")}
+            </Button>
+            <Button type="button" variant="secondary" size="compact" onClick={exportPdf}>
+              <FileText size={14} /> {t("export_pdf")}
             </Button>
             <Button type="button" variant="secondary" size="compact" onClick={() => window.print()}>
               <Printer size={14} /> {t("export_print")}

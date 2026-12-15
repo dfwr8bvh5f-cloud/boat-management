@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download, Pencil, Printer, Trash2 } from "lucide-react";
+import { Download, FileText, Pencil, Printer, Trash2 } from "lucide-react";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
 import { updateIncome, deleteIncome, approveIncome } from "@/lib/actions/incomes";
 import { ApprovalIndicator } from "@/components/approval-indicator";
@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { formatDateDisplay } from "@/lib/date-format";
 import { OPENING_BALANCE_MARKER, MYBA_CONTRACT_NAME_PREFIX, MYBA_DEPOSIT_SOURCE_PREFIX } from "@/lib/balances";
 import { downloadCsv } from "@/lib/csv-export";
+import { downloadPdf } from "@/lib/pdf-export";
+import { LOCALE_INFO } from "@/lib/i18n/constants";
 import { formatCurrency } from "@/lib/money";
 import { translate } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/dictionaries";
@@ -48,13 +50,11 @@ export function IncomesList({
           ? `${t("contract_deposit_label")} - ${i.source.slice(MYBA_DEPOSIT_SOURCE_PREFIX.length)}`
           : i.source;
 
-  const exportCsv = () => {
-    downloadCsv(
-      "bank.csv",
-      [t("date"), t("income_source"), t("amount"), t("status_column")],
-      incomes.map((i) => [i.income_date, sourceLabel(i), String(i.amount), t(i.status === "approved" ? "approved" : "pending")])
-    );
-  };
+  const incomeHeader = [t("date"), t("income_source"), t("amount"), t("status_column")];
+  const incomeRows = () =>
+    incomes.map((i) => [i.income_date, sourceLabel(i), String(i.amount), t(i.status === "approved" ? "approved" : "pending")]);
+  const exportCsv = () => downloadCsv("bank.csv", incomeHeader, incomeRows());
+  const exportPdf = () => downloadPdf(t("sub_bank"), incomeHeader, incomeRows(), LOCALE_INFO[locale].dir);
 
   return (
     <>
@@ -62,6 +62,9 @@ export function IncomesList({
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" size="compact" onClick={exportCsv}>
           <Download size={14} /> {t("export_excel")}
+        </Button>
+        <Button variant="secondary" size="compact" onClick={exportPdf}>
+          <FileText size={14} /> {t("export_pdf")}
         </Button>
         <Button variant="secondary" size="compact" onClick={() => window.print()}>
           <Printer size={14} /> {t("export_print")}
