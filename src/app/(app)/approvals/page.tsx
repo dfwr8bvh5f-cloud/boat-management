@@ -247,11 +247,6 @@ export default async function ApprovalsPage({
           <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">
             {typeFilter === "technical" ? t("approvals_technical") : typeFilter === "financial" ? t("approvals_financial") : t("approvals_title")}
           </h1>
-          {typeFilter && (
-            <a href={`/approvals${boatFilter ? `?boat=${boatFilter}` : ""}`} className="text-xs text-fleet-teal underline">
-              {t("approvals_view_all")}
-            </a>
-          )}
         </div>
       </div>
 
