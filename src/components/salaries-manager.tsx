@@ -1,6 +1,7 @@
 "use client";
 
 import { PageHeader } from "@/components/page-header";
+import { AddToggleLabel } from "@/components/add-toggle-label";
 import { CloseButton } from "@/components/close-button";
 import { useMemo, useState } from "react";
 import { useRefreshTransition } from "@/lib/hooks/use-refresh-transition";
@@ -142,6 +143,9 @@ export function SalariesManager({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("salaries_title")} actions={<>
+<Button type="button" onClick={() => setShowAddStaff((s) => !s)}>
+          <AddToggleLabel open={showAddStaff} label={t("salaries_add_staff_button")} closeLabel={t("close_word")} />
+        </Button>
 <div className="flex items-center gap-1">
           <Link
             href={`/mys/salaries?month=${shiftMonth(periodMonth, -1).slice(0, 7)}`}
@@ -165,13 +169,7 @@ export function SalariesManager({
         </div>
 </>} />
 
-      <div className="flex flex-col gap-3">
-        <Button type="button" size="compact" onClick={() => setShowAddStaff((s) => !s)}>
-          {showAddStaff ? <X size={14} /> : <Plus size={14} />}
-          {showAddStaff ? t("close_word") : t("salaries_add_staff_button")}
-        </Button>
-        {showAddStaff && <AddStaffForm locale={locale} boats={boats} onDone={() => setShowAddStaff(false)} />}
-      </div>
+      {showAddStaff && <AddStaffForm locale={locale} boats={boats} onDone={() => setShowAddStaff(false)} />}
 
       <section className="flex flex-col gap-3">
         <h2 className="flex items-center gap-2 text-base font-bold text-fleet-navy">
