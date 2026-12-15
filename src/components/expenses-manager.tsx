@@ -9,7 +9,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRefreshTransition } from "@/lib/hooks/use-refresh-transition";
 import { Virtuoso } from "react-virtuoso";
-import { AlertTriangle, Archive, ArrowLeftRight, Camera, Check, CheckCircle2, ChevronDown, ChevronUp, Clock, Download, Filter, Info, Layers, ListChecks, Lock, Paperclip, Pencil, Plus, Printer, ReceiptEuro, Repeat, RotateCcw, Scale, Search, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
+import { AlertTriangle, Archive, ArrowLeftRight, Camera, Check, CheckCircle2, ChevronDown, ChevronUp, Clock, Download, FileText, Filter, Info, Layers, ListChecks, Lock, Paperclip, Pencil, Plus, Printer, ReceiptEuro, Repeat, RotateCcw, Scale, Search, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import {
   createExpense,
   createExpenseUploadUrl,
@@ -69,6 +69,8 @@ import { scanReceiptToPdf } from "@/lib/scan-to-pdf";
 import { useFileDrop } from "@/lib/use-file-drop";
 import { createClient } from "@/lib/supabase/client";
 import { downloadXlsx } from "@/lib/xlsx-export";
+import { downloadPdf } from "@/lib/pdf-export";
+import { LOCALE_INFO } from "@/lib/i18n/constants";
 import { useZipDownload } from "@/lib/hooks/use-zip-download";
 import { translate } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/dictionaries";
@@ -1154,9 +1156,9 @@ export function ExpensesManager({
     return parts.length > 0 ? parts.join(" · ") : null;
   })();
 
-  const exportCsv = () => {
-    const header = [t("date"), t("description"), t("category"), t("payment_method"), t("amount"), t("new_expense_notes")];
-    const rows = filtered.map((e) => [
+  const exportHeader = [t("date"), t("description"), t("category"), t("payment_method"), t("amount"), t("new_expense_notes")];
+  const exportRows = () =>
+    filtered.map((e) => [
       e.expense_date ?? "",
       e.description,
       e.category ? categoryLabels[e.category] : t("not_set_yet"),
@@ -1164,8 +1166,8 @@ export function ExpensesManager({
       e.amount,
       e.notes ?? "",
     ]);
-    downloadXlsx("expenses.xlsx", header, rows);
-  };
+  const exportCsv = () => downloadXlsx("expenses.xlsx", exportHeader, exportRows());
+  const exportPdf = () => downloadPdf(t("sub_expenses"), exportHeader, exportRows(), LOCALE_INFO[locale].dir);
 
   const startEdit = (e: ExpenseWithUrl) => {
     setEditing(e);
@@ -2135,6 +2137,9 @@ export function ExpensesManager({
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" size="compact" onClick={exportCsv}>
           <Download size={14} /> {t("export_excel")}
+        </Button>
+        <Button variant="secondary" size="compact" onClick={exportPdf}>
+          <FileText size={14} /> {t("export_pdf")}
         </Button>
         <Button variant="secondary" size="compact" onClick={() => setPrintScope("all")}>
           <Printer size={14} /> {t("export_print")}

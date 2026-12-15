@@ -7,7 +7,7 @@ import { CloseButton } from "@/components/close-button";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useRefreshTransition } from "@/lib/hooks/use-refresh-transition";
 import { Virtuoso } from "react-virtuoso";
-import { ArrowLeftRight, Archive, ChevronDown, ChevronUp, Clock, Download, Filter, Info, Layers, ListChecks, Plus, ReceiptEuro, Repeat, Search, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Archive, ChevronDown, ChevronUp, Clock, Download, FileText, Filter, Info, Layers, ListChecks, Plus, ReceiptEuro, Repeat, Search, Sparkles, Trash2 } from "lucide-react";
 import {
   createMysExpense,
   createMysExpensePaymentPlan,
@@ -40,6 +40,8 @@ import { scanReceiptToPdf } from "@/lib/scan-to-pdf";
 import { useFileDrop } from "@/lib/use-file-drop";
 import { createClient } from "@/lib/supabase/client";
 import { downloadXlsx } from "@/lib/xlsx-export";
+import { downloadPdf } from "@/lib/pdf-export";
+import { LOCALE_INFO } from "@/lib/i18n/constants";
 import { useZipDownload } from "@/lib/hooks/use-zip-download";
 import { MAX_SCAN_FILE_BYTES } from "@/lib/upload";
 import {
@@ -445,20 +447,20 @@ export function MysExpensesManager({
     firstErrorDetail: downloadFirstErrorDetail,
   } = useZipDownload();
 
-  const exportExcel = () => {
-    const header = [
-      t("date"),
-      t("description"),
-      t("category"),
-      t("mys_client_name_label"),
-      t("mys_markup_percent_label"),
-      t("mys_client_price_label"),
-      t("payment_method"),
-      t("amount"),
-      t("invoice_number"),
-      t("new_expense_notes"),
-    ];
-    const rows = filteredExpenses.map((e) => [
+  const exportHeader = [
+    t("date"),
+    t("description"),
+    t("category"),
+    t("mys_client_name_label"),
+    t("mys_markup_percent_label"),
+    t("mys_client_price_label"),
+    t("payment_method"),
+    t("amount"),
+    t("invoice_number"),
+    t("new_expense_notes"),
+  ];
+  const exportRows = () =>
+    filteredExpenses.map((e) => [
       e.expense_date ?? "",
       e.description,
       e.category ? `${categoryLabels[e.category]}${e.subcategory ? ` (${subcategoryLabels[e.subcategory] ?? e.subcategory})` : ""}` : t("not_set_yet"),
@@ -470,8 +472,8 @@ export function MysExpensesManager({
       e.invoice_number ?? "",
       e.notes ?? "",
     ]);
-    downloadXlsx("mys-expenses.xlsx", header, rows);
-  };
+  const exportExcel = () => downloadXlsx("mys-expenses.xlsx", exportHeader, exportRows());
+  const exportPdf = () => downloadPdf(t("mys_expenses_title"), exportHeader, exportRows(), LOCALE_INFO[locale].dir);
 
   // One row of the "pending" or "future" section (the regular list below is
   // virtualized and renders its own rows).
@@ -1346,6 +1348,9 @@ export function MysExpensesManager({
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" size="compact" onClick={exportExcel}>
           <Download size={14} /> {t("export_excel")}
+        </Button>
+        <Button variant="secondary" size="compact" onClick={exportPdf}>
+          <FileText size={14} /> {t("export_pdf")}
         </Button>
       </div>
 

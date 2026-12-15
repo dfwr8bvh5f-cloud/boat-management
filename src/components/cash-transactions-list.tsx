@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download, Pencil, Printer, Trash2 } from "lucide-react";
+import { Download, FileText, Pencil, Printer, Trash2 } from "lucide-react";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
 import { updateCashTransaction, deleteCashTransaction, approveCashTransaction } from "@/lib/actions/cash";
 import { ApprovalIndicator } from "@/components/approval-indicator";
@@ -15,6 +15,8 @@ import { isCashInflow } from "@/lib/labels";
 import { OPENING_BALANCE_MARKER } from "@/lib/balances";
 import { formatCurrency } from "@/lib/money";
 import { downloadCsv } from "@/lib/csv-export";
+import { downloadPdf } from "@/lib/pdf-export";
+import { LOCALE_INFO } from "@/lib/i18n/constants";
 import { translate } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/dictionaries";
 import type { CashTransaction, CashTxType } from "@/lib/types/database";
@@ -48,18 +50,16 @@ export function CashTransactionsList({
   const descriptionLabel = (c: CashTransaction) =>
     c.notes ? `${cashTxLabels[c.type]} · ${c.notes === OPENING_BALANCE_MARKER ? t("opening_balance_label") : c.notes}` : cashTxLabels[c.type];
 
-  const exportCsv = () => {
-    downloadCsv(
-      "cash.csv",
-      [t("date"), t("description"), t("amount"), t("status_column")],
-      cashTx.map((c) => [
-        c.tx_date,
-        descriptionLabel(c),
-        `${isCashInflow(c.type) ? "" : "-"}${c.amount}`,
-        t(c.status === "approved" ? "approved" : "pending"),
-      ])
-    );
-  };
+  const cashHeader = [t("date"), t("description"), t("amount"), t("status_column")];
+  const cashRows = () =>
+    cashTx.map((c) => [
+      c.tx_date,
+      descriptionLabel(c),
+      `${isCashInflow(c.type) ? "" : "-"}${c.amount}`,
+      t(c.status === "approved" ? "approved" : "pending"),
+    ]);
+  const exportCsv = () => downloadCsv("cash.csv", cashHeader, cashRows());
+  const exportPdf = () => downloadPdf(t("sub_cash"), cashHeader, cashRows(), LOCALE_INFO[locale].dir);
 
   const total = cashTx.reduce((s, c) => s + c.amount, 0);
 
@@ -70,6 +70,9 @@ export function CashTransactionsList({
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" size="compact" onClick={exportCsv}>
           <Download size={14} /> {t("export_excel")}
+        </Button>
+        <Button variant="secondary" size="compact" onClick={exportPdf}>
+          <FileText size={14} /> {t("export_pdf")}
         </Button>
         <Button variant="secondary" size="compact" onClick={() => window.print()}>
           <Printer size={14} /> {t("export_print")}

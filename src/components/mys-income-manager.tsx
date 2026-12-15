@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
-import { FileText, Link2Off, Pencil, Plus, ReceiptEuro, Search, Trash2, Upload, X } from "lucide-react";
+import { Download, FileText, Link2Off, Pencil, Plus, ReceiptEuro, Search, Trash2, Upload, X } from "lucide-react";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
 import {
   createMysIncome,
@@ -32,6 +32,9 @@ import { useFileDrop } from "@/lib/use-file-drop";
 import { createClient } from "@/lib/supabase/client";
 import { MAX_UPLOAD_FILE_BYTES } from "@/lib/upload";
 import { formatDateDisplay, todayLocalISO } from "@/lib/date-format";
+import { downloadXlsx } from "@/lib/xlsx-export";
+import { downloadPdf } from "@/lib/pdf-export";
+import { LOCALE_INFO } from "@/lib/i18n/constants";
 import { formatCurrency, round2 } from "@/lib/money";
 import { PAYMENT_METHODS, getPaymentLabels } from "@/lib/labels";
 import { translate } from "@/lib/i18n/translate";
@@ -153,6 +156,28 @@ export function MysIncomeManager({
   );
 
   const total = filteredIncome.reduce((s, i) => s + i.amount, 0);
+
+  // Exports exactly what the list currently shows (payment-method chip +
+  // search applied), same as the MYS expenses export.
+  const exportHeader = [
+    t("date"),
+    t("description"),
+    t("mys_client_name_label"),
+    t("payment_method"),
+    t("amount"),
+    t("new_expense_notes"),
+  ];
+  const exportRows = () =>
+    searchedIncome.map((i) => [
+      i.income_date,
+      i.displayDescription,
+      i.client_name ?? "",
+      i.payment_method ? paymentLabels[i.payment_method] : "",
+      i.amount,
+      i.notes ?? "",
+    ]);
+  const exportExcel = () => downloadXlsx("mys-income.xlsx", exportHeader, exportRows());
+  const exportPdf = () => downloadPdf(t("mys_income_title"), exportHeader, exportRows(), LOCALE_INFO[locale].dir);
   const { visibleItems: visibleIncome, hasMore: hasMoreIncome, loadMore: loadMoreIncome } = usePagedList(searchedIncome);
 
   const startNew = () => {
@@ -632,6 +657,15 @@ export function MysIncomeManager({
           placeholder={t("search_placeholder")}
           className={SEARCH_INPUT_CLASS}
         />
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" size="compact" onClick={exportExcel}>
+          <Download size={14} /> {t("export_excel")}
+        </Button>
+        <Button variant="secondary" size="compact" onClick={exportPdf}>
+          <FileText size={14} /> {t("export_pdf")}
+        </Button>
       </div>
 
       {paymentMethodsPresent.length > 1 && (
