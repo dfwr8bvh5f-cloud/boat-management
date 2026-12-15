@@ -186,6 +186,12 @@ describe("operating expenses & payroll", () => {
     expect(acc.filter((e) => e.line === "ox_bonus")).toHaveLength(1);
     expect(buildEvents(m, "cash").find((e) => e.ref === "sal1")!.month).toBe("2026-11");
   });
+  it("falls back to the month named in a salary description when no salary period is linked", () => {
+    const e = exp({ id: "s2", category: "salaries", subcategory: null, description: "Salary-Vasiliki Maria-November- Bank", amount: 847, expense_date: "2026-12-01" });
+    const m = model(data({ expenses: [e] }));
+    expect(buildEvents(m, "accrual").find((x) => x.ref === "s2")!.month).toBe("2026-11");
+    expect(buildEvents(m, "cash").find((x) => x.ref === "s2")!.month).toBe("2026-12");
+  });
 });
 
 describe("P&L, forecast and KPIs", () => {

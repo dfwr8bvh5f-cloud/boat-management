@@ -344,7 +344,7 @@ export function classifyExpense(row: FoExpenseRow, settings: FoSettings, payroll
     const aliases = settings.payroll.edenTsafrirAliases.map(normName).filter(Boolean);
     const hay = normName(`${text} ${staffName ?? ""}`);
     const isET = aliases.some((a) => hay.includes(a));
-    const known = settings.payroll.employees.find((e) => hay.includes(normName(e.name)));
+    const known = settings.payroll.employees.find((e) => [e.name, ...(e.aliases ?? [])].some((n) => normName(n) && hay.includes(normName(n))));
     const person = isET ? "eden_tsafrir" : "employee";
     return {
       ...base,
@@ -352,7 +352,8 @@ export function classifyExpense(row: FoExpenseRow, settings: FoSettings, payroll
       person,
       personName: isET ? null : (known?.name ?? staffName),
       isBonus: RE_BONUS.test(text),
-      employmentMonth: payroll.periodMonthByExpenseId.get(row.id) ?? null,
+      // Linked salary period first; else the month the description names ("Salary ... -October").
+      employmentMonth: payroll.periodMonthByExpenseId.get(row.id) ?? (row.expense_date ? parseServiceMonth(text, row.expense_date) : null),
       needsReview: !isET && !known && !staffName,
       reviewReason: "Salary payment could not be attributed to a named employee",
     };

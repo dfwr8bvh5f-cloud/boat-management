@@ -146,7 +146,13 @@ export type AdvanceAssumption = {
   agreedMonthlyFee: number;
 };
 
-export type EmployeeAssumption = { id: string; name: string; monthlySalary: number };
+export type EmployeeAssumption = {
+  id: string;
+  name: string;
+  monthlySalary: number;
+  // Other spellings / full names this person's payments are recorded under.
+  aliases?: string[];
+};
 
 export type PayrollAssumptions = {
   employees: EmployeeAssumption[];
