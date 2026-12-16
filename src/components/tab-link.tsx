@@ -24,6 +24,7 @@ const TAB_ICONS = {
   technicalIssues: Wrench,
   technicalCalendar: Calendar,
   salaries: Wallet,
+  budget: PieChart,
 } as const;
 
 export type TabIconName = keyof typeof TAB_ICONS;
