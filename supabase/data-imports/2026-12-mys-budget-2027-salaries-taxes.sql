@@ -18,8 +18,13 @@
 --   EFKA  avg(1,475.45, 1,617.77) = 1,546.61 -> 1,969.68
 --   TEKA  115.92                              ->   147.63
 --   EFKA-FMY 112.85                           ->   143.72
--- Not included yet (no figures): income tax installments, company tax
--- (KEAO), and EFKA/TEKA/FMY on the bonuses.
+-- Contributions on the bonuses, same ratios (EFKA 21.18%, TEKA 1.587%,
+-- FMY 1.545% of payroll), paid the month AFTER the bonus:
+--   Christmas bonus 9,300 -> full month's amounts, in January. For 2027 this
+--     is the contribution on the Dec 2026 bonus, assumed the same size; the
+--     Dec 2027 bonus's contributions fall in January 2028.
+--   August / Easter bonus 4,650 (half) -> half amounts, in Sep / Jun.
+-- Not included yet (no figures): income tax installments, company tax (KEAO).
 -- ============================================================================
 
 with new_lines (category, subcategory, name, amount, months) as (
@@ -36,7 +41,16 @@ with new_lines (category, subcategory, name, amount, months) as (
     ('salaries', null,               'Easter bonus (half salary)',      4650.00, '{5}'::integer[]),
     ('taxes',    'social_insurance', 'EFKA',                            1969.68, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
     ('taxes',    'social_insurance', 'TEKA',                             147.63, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
-    ('taxes',    'social_insurance', 'EFKA-FMY',                         143.72, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[])
+    ('taxes',    'social_insurance', 'EFKA-FMY',                         143.72, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
+    ('taxes',    'social_insurance', 'EFKA on Christmas bonus (paid Jan)',  1969.68, '{1}'::integer[]),
+    ('taxes',    'social_insurance', 'TEKA on Christmas bonus (paid Jan)',   147.63, '{1}'::integer[]),
+    ('taxes',    'social_insurance', 'EFKA-FMY on Christmas bonus (paid Jan)',   143.72, '{1}'::integer[]),
+    ('taxes',    'social_insurance', 'EFKA on August bonus (paid Sep)',   984.84, '{9}'::integer[]),
+    ('taxes',    'social_insurance', 'TEKA on August bonus (paid Sep)',    73.82, '{9}'::integer[]),
+    ('taxes',    'social_insurance', 'EFKA-FMY on August bonus (paid Sep)',    71.86, '{9}'::integer[]),
+    ('taxes',    'social_insurance', 'EFKA on Easter bonus (paid Jun)',   984.84, '{6}'::integer[]),
+    ('taxes',    'social_insurance', 'TEKA on Easter bonus (paid Jun)',    73.82, '{6}'::integer[]),
+    ('taxes',    'social_insurance', 'EFKA-FMY on Easter bonus (paid Jun)',    71.86, '{6}'::integer[])
 )
 insert into public.mys_budget_lines (year, category, subcategory, name, amount, months)
 select 2027, n.category, n.subcategory, n.name, n.amount, n.months
