@@ -322,6 +322,24 @@ a {
   page: issues-report;
 }
 
+/* Budget report (BudgetPrintDocument): same A4 + margins + page-number
+   footer as the financial report above. */
+@page budget-report {
+  size: A4;
+  margin: 0 15mm 16mm 15mm;
+  @bottom-center {
+    content: counter(page) " / " counter(pages);
+    font-family: inherit;
+    font-size: 8pt;
+    color: #5b6472;
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+}
+.print-page-budget-report {
+  page: budget-report;
+}
+
 /* Shared tabular report layout (ExpenseListPrintDocument) - same A4 +
    real-margins + page-number-footer treatment as owner-trip above, under
    its own page name so any future report reusing that component gets this
