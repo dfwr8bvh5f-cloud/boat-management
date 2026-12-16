@@ -20,9 +20,9 @@
 --   EFKA-FMY 112.85                           ->   143.72
 -- Contributions on the bonuses, same ratios (EFKA 21.18%, TEKA 1.587%,
 -- FMY 1.545% of payroll), paid the month AFTER the bonus:
---   Christmas bonus 9,300 -> full month's amounts, in January. For 2027 this
---     is the contribution on the Dec 2026 bonus, assumed the same size; the
---     Dec 2027 bonus's contributions fall in January 2028.
+--   Christmas bonus 9,300 -> full month's amounts, in DECEMBER: the bonus is
+--     customarily paid on 24 Dec and its contributions are budgeted in the
+--     same year, not the following January.
 --   August / Easter bonus 4,650 (half) -> half amounts, in Sep / Jun.
 -- Not included yet (no figures): income tax installments, company tax (KEAO).
 -- ============================================================================
@@ -42,9 +42,9 @@ with new_lines (category, subcategory, name, amount, months) as (
     ('taxes',    'social_insurance', 'EFKA',                            1969.68, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
     ('taxes',    'social_insurance', 'TEKA',                             147.63, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
     ('taxes',    'social_insurance', 'EFKA-FMY',                         143.72, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
-    ('taxes',    'social_insurance', 'EFKA on Christmas bonus (paid Jan)',  1969.68, '{1}'::integer[]),
-    ('taxes',    'social_insurance', 'TEKA on Christmas bonus (paid Jan)',   147.63, '{1}'::integer[]),
-    ('taxes',    'social_insurance', 'EFKA-FMY on Christmas bonus (paid Jan)',   143.72, '{1}'::integer[]),
+    ('taxes',    'social_insurance', 'EFKA on Christmas bonus (paid Dec)',  1969.68, '{12}'::integer[]),
+    ('taxes',    'social_insurance', 'TEKA on Christmas bonus (paid Dec)',   147.63, '{12}'::integer[]),
+    ('taxes',    'social_insurance', 'EFKA-FMY on Christmas bonus (paid Dec)',   143.72, '{12}'::integer[]),
     ('taxes',    'social_insurance', 'EFKA on August bonus (paid Sep)',   984.84, '{9}'::integer[]),
     ('taxes',    'social_insurance', 'TEKA on August bonus (paid Sep)',    73.82, '{9}'::integer[]),
     ('taxes',    'social_insurance', 'EFKA-FMY on August bonus (paid Sep)',    71.86, '{9}'::integer[]),
@@ -59,3 +59,10 @@ where not exists (
   select 1 from public.mys_budget_lines l
   where l.year = 2027 and l.category = n.category and l.name = n.name
 );
+
+-- If an earlier version of this file was already run, it created the three
+-- Christmas-bonus tax lines under "(paid Jan)" - remove just those (they are
+-- replaced by the "(paid Dec)" lines above).
+delete from public.mys_budget_lines
+where year = 2027 and category = 'taxes'
+  and name in ('EFKA on Christmas bonus (paid Jan)', 'TEKA on Christmas bonus (paid Jan)', 'EFKA-FMY on Christmas bonus (paid Jan)');
