@@ -1,10 +1,12 @@
 import Image from "next/image";
-import { MYS_COMPANY_INFO } from "@/lib/mys-company-info";
+import { Ship } from "lucide-react";
 import { formatAmount, formatCurrency } from "@/lib/money";
 import { budgetColor } from "@/lib/labels";
 import { formatDateDisplay, todayLocalISO } from "@/lib/date-format";
 import { translate } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/dictionaries";
+
+const DIVIDER = "#e3e6ec";
 
 export type BudgetPrintRow = {
   label: string;
@@ -18,7 +20,10 @@ export type BudgetPrintRow = {
 // category and, when the boat has one, each separate-budget category (e.g.
 // MINTU's Project 2027) with its own budget and spend. Hidden on screen,
 // shown only through window.print() (see PrintButton) - same convention as
-// the inventory and expenses print documents.
+// the inventory and expenses print documents. Layout follows the other
+// printed reports (FinancialReportDocument / OwnerTripReportDocument): same
+// header + logo slot, flat divider-separated sections, brass section titles,
+// brand font and the named A4 @page with page numbers.
 export function BudgetPrintDocument({
   boatName,
   boatLogoUrl,
@@ -46,36 +51,39 @@ export function BudgetPrintDocument({
   const exact = { WebkitPrintColorAdjust: "exact", printColorAdjust: "exact" } as const;
   const totalPct = annualTotalBudget ? Math.round((annualTotalSpent / annualTotalBudget) * 100) : 0;
 
-  // Same card as BudgetCategoryCard on the budget page, read-only.
+  const sectionTitleClass = "text-2xs font-semibold tracking-[0.18em] text-fleet-brass uppercase print:break-after-avoid";
+
+  // Flat, card-free category block (literal divider hex, not the
+  // border-fleet-border class - see FinancialReportDocument for why).
   const renderCard = (r: BudgetPrintRow) => {
     const pct = r.budget ? Math.round((r.spent / r.budget) * 100) : 0;
     return (
-      <div key={r.label} className="rounded-xl border border-fleet-border bg-white p-4 print:break-inside-avoid">
+      <div key={r.label} className="border-t py-4 print:break-inside-avoid print:py-3" style={{ borderColor: DIVIDER }}>
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <span className="text-sm font-bold text-fleet-navy">{r.label}</span>
-          <span className="text-sm text-fleet-ink">
+          <span className="text-sm font-semibold text-fleet-navy">{r.label}</span>
+          <span className="text-xs text-fleet-ink tabular-nums">
             {t("budget_spent_word")} <span dir="ltr">{formatCurrency(r.spent)}</span> · {t("budget_planned_word")}{" "}
             <span dir="ltr">{formatCurrency(r.budget)}</span>
           </span>
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-fleet-border" style={exact}>
+        <div className="h-1 w-full overflow-hidden rounded-full bg-fleet-highlight" style={exact}>
           <div
-            className="h-full"
+            className="h-full rounded-full"
             style={{ width: `${Math.min(100, pct)}%`, backgroundColor: budgetColor(r.budget ? (r.spent / r.budget) * 100 : 0), ...exact }}
           />
         </div>
         {r.budget > 0 && (
-          <div className={`mt-1 text-2xs ${r.spent > r.budget ? "font-bold text-fleet-coral-text" : "text-fleet-ink"}`}>
+          <div className={`mt-1 text-2xs ${r.spent > r.budget ? "font-semibold text-fleet-coral-text" : "text-fleet-ink"}`}>
             {pct}% {t("budget_used_pct")}
             {r.spent > r.budget && ` · ${translate(locale, "budget_over_amount", { amount: formatAmount(r.spent - r.budget) })}`}
           </div>
         )}
         {r.lines.length > 0 && (
-          <div className="mt-2 flex flex-col gap-0.5 border-t border-dashed border-fleet-border pt-2">
+          <div className="mt-2 flex flex-col">
             {r.lines.map((l) => (
-              <div key={l.name} className="flex items-center justify-between text-xs text-fleet-ink">
+              <div key={l.name} className="flex items-center justify-between gap-3 border-b py-1 text-xs text-fleet-ink last:border-b-0" style={{ borderColor: DIVIDER }}>
                 <span>{l.name}</span>
-                <span dir="ltr">{formatCurrency(l.amount)}</span>
+                <span className="font-medium text-fleet-navy whitespace-nowrap tabular-nums" dir="ltr">{formatCurrency(l.amount)}</span>
               </div>
             ))}
           </div>
@@ -86,62 +94,69 @@ export function BudgetPrintDocument({
 
   return (
     <div className="hidden print:block">
-      <div dir="ltr" className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
-          {boatLogoUrl && (
-            <div className="relative h-20 w-44 shrink-0 overflow-hidden rounded-lg">
-              <Image src={boatLogoUrl} alt="" fill sizes="176px" className="object-contain" />
-            </div>
-          )}
-          <div className="relative h-14 w-14 shrink-0 overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/mys-logo.png" alt="" className="h-14 w-14 object-contain" />
-          </div>
-          <div>
-            <div className="font-bold">{MYS_COMPANY_INFO.name}</div>
-            <div className="text-xs text-fleet-ink">{MYS_COMPANY_INFO.tagline}</div>
-          </div>
-        </div>
-        <div className="text-end">
-          <div className="text-lg font-bold">{t("budget_report_title")}</div>
-          <div className="text-xs text-fleet-ink">{boatName}</div>
-          <div className="text-xs text-fleet-ink">{formatDateDisplay(todayLocalISO())}</div>
-        </div>
-      </div>
+      <div
+        className="print:block print:max-w-none print:p-0 print:pt-[15mm] print-page-budget-report"
+        style={exact}
+      >
+        {/* The app shell paints the body fleet-paper; a printed report is plain white. */}
+        <style>{"@media print{html,body{background:#fff!important}}"}</style>
 
-      <div className="flex flex-col gap-4">
-        <div className="rounded-xl bg-fleet-navy p-4 text-white print:break-inside-avoid" style={exact}>
-          <div className="text-xs opacity-80">
-            {t("budget_word_annual")} {year}
+        <header className="flex items-start justify-between gap-6 border-b border-fleet-navy pb-6 print:break-inside-avoid print:pb-4">
+          <div className="min-w-0">
+            <div className="text-2xs font-semibold tracking-[0.22em] text-fleet-brass uppercase">MYS FLEET</div>
+            <h1 className="mt-2 font-brand text-4xl font-light leading-tight text-fleet-navy print:text-3xl">{boatName}</h1>
+            <div className="mt-1 text-base font-medium text-fleet-navy">{t("budget_report_title")}</div>
+            <div className="mt-4 flex flex-wrap gap-x-8 gap-y-1 text-xs text-fleet-ink print:mt-2">
+              <div>
+                {t("report_generated_on")}:{" "}
+                <span className="font-medium text-fleet-navy" dir="ltr">{formatDateDisplay(todayLocalISO())}</span>
+              </div>
+            </div>
           </div>
-          <div className="mt-1 text-2xl font-bold">
-            <span className="text-sm font-normal opacity-75">{t("budget_spent_word")} </span>
+          <div className="relative flex h-24 w-48 shrink-0 items-center justify-center print:h-20 print:w-44">
+            {boatLogoUrl ? (
+              <Image src={boatLogoUrl} alt="" fill sizes="192px" className="object-contain" />
+            ) : (
+              <Ship size={28} className="text-fleet-brass" />
+            )}
+          </div>
+        </header>
+
+        <section className="py-6 print:break-inside-avoid print:py-4">
+          <h2 className={sectionTitleClass}>
+            {t("budget_word_annual")} {year}
+          </h2>
+          <div className="mt-2 text-4xl font-light tracking-tight text-fleet-navy tabular-nums print:text-3xl">
             <span dir="ltr">{formatCurrency(annualTotalSpent)}</span>{" "}
-            <span className="text-sm font-normal opacity-75">
+            <span className="text-sm font-normal text-fleet-ink">
               · {t("budget_planned_word")} <span dir="ltr">{formatCurrency(annualTotalBudget)}</span>
             </span>
           </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/20" style={exact}>
-            <div className="h-full" style={{ width: `${Math.min(100, totalPct)}%`, backgroundColor: budgetColor(totalPct), ...exact }} />
+          <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-fleet-highlight" style={exact}>
+            <div className="h-full rounded-full" style={{ width: `${Math.min(100, totalPct)}%`, backgroundColor: budgetColor(totalPct), ...exact }} />
           </div>
           {annualTotalBudget > 0 && (
-            <div className="mt-1 text-2xs opacity-80">
+            <div className="mt-1 text-2xs text-fleet-ink">
               {totalPct}% {t("budget_used_pct")}
             </div>
           )}
-        </div>
+        </section>
 
         {separate.length > 0 && (
-          <div className="flex flex-col gap-2.5">
-            <div className="text-sm font-bold text-fleet-ink">
-              {t("budget_separate_title")} <span className="text-xs font-normal text-fleet-ink">· {t("budget_separate_note")}</span>
-            </div>
+          <section>
+            <h2 className={`${sectionTitleClass} mb-2`}>
+              {t("budget_separate_title")} <span className="font-normal normal-case tracking-normal">· {t("budget_separate_note")}</span>
+            </h2>
             {separate.map(renderCard)}
-          </div>
+          </section>
         )}
 
-        <div className="text-sm font-bold text-fleet-ink">{t("budget_by_category")}</div>
-        <div className="flex flex-col gap-2.5">{annual.map(renderCard)}</div>
+        <section className="border-t pt-6 print:pt-4" style={{ borderColor: DIVIDER }}>
+          <h2 className={`${sectionTitleClass} mb-2`}>{t("budget_by_category")}</h2>
+          {annual.map(renderCard)}
+        </section>
+        {/* Inert trailing spacer - same Chrome print-pagination workaround as the other report documents. */}
+        <div aria-hidden="true" style={{ height: 40 }} />
       </div>
     </div>
   );
