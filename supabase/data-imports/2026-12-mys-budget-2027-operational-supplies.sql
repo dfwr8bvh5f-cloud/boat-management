@@ -13,6 +13,11 @@
 --   Food & office supplies  avg(212.06, 95.38, 458.41, 186.28) = 238.03
 --                 (November 2,620.92 minus the one-off MacBook 1,051.57 and
 --                 phone/mouse 1,110.94 = 458.41)
+-- Employee meals: staff order food 4 times a week at 25 each = 100/week;
+--   4 x 52 / 12 = 17.33 orders a month x 25 = 433.33 per month (5,200/yr).
+--   These orders do not show in the Sep-Dec expenses, so this is the owner's
+--   figure on top of the supermarket/coffee purchases in "Food & office
+--   supplies".
 -- Yearly lines (amounts from the last purchase, month = when it was bought):
 --   Work clothes      1,500.00 (budget set by the owner)        - October
 --   Software renewal    104.16 (invoice software, Nov 2026)     - November
@@ -27,6 +32,7 @@ with new_lines (category, subcategory, name, amount, months) as (
     ('operational_supplies', 'toll_roads',      'Toll roads',                 62.50, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
     ('operational_supplies', 'cleaning',        'Office cleaning',           100.00, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
     ('operational_supplies', 'office_supplies', 'Food & office supplies',    238.03, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
+    ('operational_supplies', 'office_supplies', 'Employee meals (4 orders/week x 25)', 433.33, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
     ('operational_supplies', null,              'Work clothes (yearly)',     1500.00, '{10}'::integer[]),
     ('operational_supplies', null,              'Software renewal (yearly)',  104.16, '{11}'::integer[]),
     ('operational_supplies', 'office_supplies', 'Computer (yearly)',         1051.57, '{11}'::integer[]),
