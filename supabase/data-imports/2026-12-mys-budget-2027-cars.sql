@@ -12,9 +12,11 @@
 -- 1,927.58 per month, matching the Oct-Dec 2026 "Flex car" payments.
 -- The Stonic invoice file was named "kia" and is read as Tsafrir's car.
 --
--- Plus a possible additional car at about 500/month (under consideration,
--- not signed): budgeted for all 12 months until a start month is known -
--- edit its months in /mys/budget.
+-- Plus (both under consideration, not signed): an additional car at about
+-- 500/month starting January (12 months), and an upgrade of Eden's and
+-- Tsafrir's cars at +300/month each from about March (Mar-Dec, 10 months).
+-- No existing lease ends during 2027, so the three current lines run all
+-- year. Edit months/amounts in /mys/budget if the plans change.
 -- ============================================================================
 
 with new_lines (category, subcategory, name, amount, months, notes) as (
@@ -22,7 +24,9 @@ with new_lines (category, subcategory, name, amount, months, notes) as (
     ('operational_supplies', 'car', 'Eden car - T-Roc (lease)',                837.00, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[], 'Premium Car Leases, monthly, incl. 24% VAT'),
     ('operational_supplies', 'car', 'Tsafrir car - Stonic (lease)',            495.38, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[], 'Premium Car Leases, monthly, incl. 24% VAT'),
     ('operational_supplies', 'car', 'Van - Doblo (lease)',                     595.20, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[], 'Premium Car Leases, monthly, incl. 24% VAT'),
-    ('operational_supplies', 'car', 'Additional car (under consideration)',    500.00, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[], 'Estimate - not signed yet; adjust start month')
+    ('operational_supplies', 'car', 'Upgrade Eden car (+300, under consideration)',    300.00, '{3,4,5,6,7,8,9,10,11,12}'::integer[], 'Estimate - upgrade around March; not signed yet'),
+    ('operational_supplies', 'car', 'Upgrade Tsafrir car (+300, under consideration)', 300.00, '{3,4,5,6,7,8,9,10,11,12}'::integer[], 'Estimate - upgrade around March; not signed yet'),
+    ('operational_supplies', 'car', 'Additional car (under consideration)',    500.00, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[], 'Estimate - not signed yet; starts January')
 )
 insert into public.mys_budget_lines (year, category, subcategory, name, amount, months, notes)
 select 2027, n.category, n.subcategory, n.name, n.amount, n.months, n.notes
