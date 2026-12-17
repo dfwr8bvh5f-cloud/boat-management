@@ -65,11 +65,14 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
   const spentBy = new Map<string, number>();
   let operatingSpent = 0;
   let behalfBilled = 0;
+  // Actual commission: client price minus cost, only on rows that HAVE a client price (an unpriced row never counts as profit).
+  let actualMargin = 0;
   const actualByMonth = ALL_MONTHS.map(() => 0);
   for (const e of actuals) {
     if (e.category) spentBy.set(e.category, (spentBy.get(e.category) ?? 0) + e.amount);
     if (e.category === "boat_payment") {
       behalfBilled += e.client_price ?? 0;
+      if (e.client_price != null) actualMargin += e.client_price - e.amount;
       continue;
     }
     operatingSpent += e.amount;
@@ -131,6 +134,28 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
             {t("mys_budget_behalf_summary", { cost: formatCurrency(behalf.cost), billing: formatCurrency(behalf.billing), margin: formatCurrency(behalf.margin) })}
           </p>
         )}
+      </section>
+
+      <section className="mt-2 flex flex-col gap-2">
+        <div className="text-sm font-bold text-fleet-ink">{t("mys_budget_result_title")}</div>
+        <div className="overflow-hidden rounded-xl border border-fleet-border bg-white text-xs">
+          <div className="grid grid-cols-[minmax(0,1fr)_7rem_7rem] gap-x-2 px-3 py-2 text-2xs font-semibold uppercase tracking-wide text-fleet-ink">
+            <span />
+            <span className="text-end">{t("mys_budget_planned")}</span>
+            <span className="text-end">{t("mys_budget_actual")}</span>
+          </div>
+          {[
+            { label: t("mys_budget_commission"), planned: behalf.margin, actual: round2(actualMargin), tone: "" },
+            { label: t("mys_budget_operating"), planned: -operatingBudget, actual: -round2(operatingSpent), tone: "" },
+            { label: t("mys_budget_net"), planned: round2(behalf.margin - operatingBudget), actual: round2(actualMargin - operatingSpent), tone: "font-bold" },
+          ].map((row) => (
+            <div key={row.label} className={`grid grid-cols-[minmax(0,1fr)_7rem_7rem] gap-x-2 border-t border-fleet-border px-3 py-2 ${row.tone}`}>
+              <span className="text-fleet-ink">{row.label}</span>
+              <span className={`text-end tabular-nums ${row.planned < 0 ? "text-fleet-coral-text" : "text-fleet-moss-text"}`} dir="ltr">{formatCurrency(row.planned)}</span>
+              <span className={`text-end tabular-nums ${row.actual < 0 ? "text-fleet-coral-text" : "text-fleet-moss-text"}`} dir="ltr">{formatCurrency(row.actual)}</span>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className="mt-2 flex flex-col gap-2">
