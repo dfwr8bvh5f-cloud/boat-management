@@ -1,6 +1,6 @@
 -- ============================================================================
 -- One-time data import: MYS budget 2027 - recurring OPERATIONAL SUPPLIES
--- (fuel, tolls, office cleaning, food & office supplies). DATA only, no schema
+-- (fuel, tolls, office cleaning, supermarket, office supplies). DATA only, no schema
 -- change. Requires migration 0143. Re-runnable: a line already present for
 -- 2027 under the same category + name is skipped. Cars and Navicor are in
 -- their own files. All 12 months.
@@ -10,14 +10,20 @@
 --                 (252.34 + 254.19 + 130.00) / 3          = 212.18
 --   Toll roads    avg(100, 50, 0, 100) over Sep-Dec       =  62.50
 --   Office cleaning 50 cash twice a month                 = 100.00
---   Food & office supplies  avg(212.06, 95.38, 458.41, 186.28) = 238.03
---                 (November 2,620.92 minus the one-off MacBook 1,051.57 and
---                 phone/mouse 1,110.94 = 458.41)
+--   Supermarket   avg(117.21, 89.39, 144.25, 107.08) over Sep-Dec = 114.48
+--   Office supplies (other than supermarket, office equipment, printer ink,
+--                 heaters, keyboard covers...): avg(94.85, 5.99, 314.16, 0)
+--                 = 103.75 (Nov excludes the one-off MacBook 1,051.57 and
+--                 phone/mouse 1,110.94; Dec's Nespresso 79.20 is left out
+--                 because it belongs to the snacks line below)
+--   This replaces the earlier single "Food & office supplies" line (238.03),
+--   which mixed the supermarket in - budgeting both would double count it.
+--   Office snacks / coffee: NOT budgeted yet - waiting for a monthly figure
+--   (the data shows only Nespresso capsules 79.20 and coffees 8.30).
 -- Employee meals: staff order food 4 times a week at 25 each = 100/week;
 --   4 x 52 / 12 = 17.33 orders a month x 25 = 433.33 per month (5,200/yr).
 --   These orders do not show in the Sep-Dec expenses, so this is the owner's
---   figure on top of the supermarket/coffee purchases in "Food & office
---   supplies".
+--   figure on top of the supermarket purchases.
 -- Yearly lines (amounts from the last purchase, month = when it was bought):
 --   Work clothes      1,500.00 (budget set by the owner)        - October
 --   Software renewal    104.16 (invoice software, Nov 2026)     - November
@@ -26,12 +32,21 @@
 -- Other one-offs (consumables/tools, extra debit card) are not budgeted.
 -- ============================================================================
 
+-- If an earlier version of this file was already run, it created one combined
+-- "Food & office supplies" line at 238.03: turn it into "Office supplies"
+-- (103.75) so the supermarket line below does not double count. Must run
+-- BEFORE the insert, and only touches that line while still unedited.
+update public.mys_budget_lines
+set name = 'Office supplies', amount = 103.75, updated_at = now()
+where year = 2027 and category = 'operational_supplies' and name = 'Food & office supplies' and amount = 238.03;
+
 with new_lines (category, subcategory, name, amount, months) as (
   values
     ('operational_supplies', 'fuel',            'Fuel',                      212.18, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
     ('operational_supplies', 'toll_roads',      'Toll roads',                 62.50, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
     ('operational_supplies', 'cleaning',        'Office cleaning',           100.00, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
-    ('operational_supplies', 'office_supplies', 'Food & office supplies',    238.03, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
+    ('operational_supplies', 'office_supplies', 'Supermarket',               114.48, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
+    ('operational_supplies', 'office_supplies', 'Office supplies',            103.75, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
     ('operational_supplies', 'office_supplies', 'Employee meals (4 orders/week x 25)', 433.33, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
     ('operational_supplies', null,              'Work clothes (yearly)',     1500.00, '{10}'::integer[]),
     ('operational_supplies', null,              'Software renewal (yearly)',  104.16, '{11}'::integer[]),
