@@ -23,6 +23,8 @@ export const FLEET_WIDE_ROUTES = [
   // The MYS area (management-only) - was missing from this map entirely.
   "/mys",
   "/mys/bank-reconciliation",
+  "/mys/budget",
+  "/mys/budget/report",
   "/mys/clients",
   "/mys/commissions",
   "/mys/debts",
