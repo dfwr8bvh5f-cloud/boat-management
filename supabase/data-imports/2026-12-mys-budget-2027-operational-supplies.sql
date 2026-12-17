@@ -15,11 +15,13 @@
 --                 heaters, keyboard covers...): avg(94.85, 5.99, 314.16, 0)
 --                 = 103.75 (Nov excludes the one-off MacBook 1,051.57 and
 --                 phone/mouse 1,110.94; Dec's Nespresso 79.20 is left out
---                 because it belongs to the snacks line below)
+--                 because it belongs to the Nespresso line below)
 --   This replaces the earlier single "Food & office supplies" line (238.03),
 --   which mixed the supermarket in - budgeting both would double count it.
---   Office snacks / coffee: NOT budgeted yet - waiting for a monthly figure
---   (the data shows only Nespresso capsules 79.20 and coffees 8.30).
+--   Snacks are part of the supermarket line (confirmed by the owner); coffee
+--   is NOT, so Nespresso coffee has its own line: 79.20 per month - the one
+--   Nespresso capsules purchase seen (8 Dec 2026), ASSUMED monthly. Adjust
+--   the amount or months in /mys/budget once the real frequency is known.
 -- Employee meals: staff order food 4 times a week at 25 each = 100/week;
 --   4 x 52 / 12 = 17.33 orders a month x 25 = 433.33 per month (5,200/yr).
 --   These orders do not show in the Sep-Dec expenses, so this is the owner's
@@ -47,6 +49,7 @@ with new_lines (category, subcategory, name, amount, months) as (
     ('operational_supplies', 'cleaning',        'Office cleaning',           100.00, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
     ('operational_supplies', 'office_supplies', 'Supermarket',               114.48, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
     ('operational_supplies', 'office_supplies', 'Office supplies',            103.75, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
+    ('operational_supplies', 'office_supplies', 'Nespresso coffee capsules',   79.20, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
     ('operational_supplies', 'office_supplies', 'Employee meals (4 orders/week x 25)', 433.33, '{1,2,3,4,5,6,7,8,9,10,11,12}'::integer[]),
     ('operational_supplies', null,              'Work clothes (yearly)',     1500.00, '{10}'::integer[]),
     ('operational_supplies', null,              'Software renewal (yearly)',  104.16, '{11}'::integer[]),
