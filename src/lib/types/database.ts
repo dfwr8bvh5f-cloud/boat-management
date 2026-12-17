@@ -1006,6 +1006,22 @@ export type MysBudgetLine = {
   updated_at: string;
 };
 
+// One expected-income line of the MYS company budget (/mys/budget) - see
+// 0144_mys_budget_income.sql. Amounts exclude VAT; annual = amount x months.length.
+export type MysBudgetIncomeKind = "management_fee" | "storage" | "commission" | "other";
+export type MysBudgetIncomeLine = {
+  id: string;
+  year: number;
+  kind: MysBudgetIncomeKind;
+  name: string;
+  amount: number;
+  months: number[];
+  notes: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 // Mirrors BankStatementLine/BankStatementFile (above) minus boat_id - MYS's
 // own bank statement reconciliation, matched only against mys_expenses (see
 // supabase/migrations/0078_mys_bank_reconciliation.sql).
@@ -1532,6 +1548,7 @@ export type Database = {
         Insert: Partial<MysExpenseRecurringTemplate>;
         Update: Partial<MysExpenseRecurringTemplate>;
       } & NoRelationships;
+      mys_budget_income_lines: { Row: MysBudgetIncomeLine; Insert: Partial<MysBudgetIncomeLine>; Update: Partial<MysBudgetIncomeLine> } & NoRelationships;
       mys_budget_lines: { Row: MysBudgetLine; Insert: Partial<MysBudgetLine>; Update: Partial<MysBudgetLine> } & NoRelationships;
       mys_income: { Row: MysIncome; Insert: Partial<MysIncome>; Update: Partial<MysIncome> } & NoRelationships;
       mys_clients: { Row: MysClient; Insert: Partial<MysClient>; Update: Partial<MysClient> } & NoRelationships;

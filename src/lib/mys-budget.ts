@@ -36,3 +36,27 @@ export function behalfPlan(lines: PlanLine[]) {
   const billing = round2(priced.reduce((s, l) => s + (lineAnnualBilling(l) ?? 0), 0));
   return { cost, pricedCost, billing, margin: round2(billing - pricedCost), unpricedCost: round2(cost - pricedCost) };
 }
+
+// Planned commission per calendar month on the behalf-payment lines: billing
+// minus cost, only for lines whose billing IS planned (index 0 = January).
+export function commissionByMonth(lines: PlanLine[]): number[] {
+  const out = ALL_MONTHS.map(() => 0);
+  for (const l of lines) {
+    if (l.client_amount == null) continue;
+    for (const m of l.months) if (m >= 1 && m <= 12) out[m - 1] += l.client_amount - l.amount;
+  }
+  return out.map(round2);
+}
+
+type IncomeLine = Pick<MysBudgetLine, "amount" | "months">;
+
+// Expected income per calendar month (index 0 = January) and for the year.
+export function incomeByMonth(lines: IncomeLine[]): number[] {
+  const out = ALL_MONTHS.map(() => 0);
+  for (const l of lines) for (const m of l.months) if (m >= 1 && m <= 12) out[m - 1] += l.amount;
+  return out.map(round2);
+}
+
+export function incomeAnnual(lines: IncomeLine[]): number {
+  return round2(lines.reduce((s, l) => s + l.amount * l.months.length, 0));
+}

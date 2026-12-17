@@ -8,11 +8,12 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { BudgetColumnHeader, BudgetFigures, BUDGET_ROW_GRID } from "@/components/budget-figures";
 import { MysBudgetCategoryCard } from "@/components/mys-budget-category-card";
 import { MysBudgetCopyButton } from "@/components/mys-budget-copy-button";
+import { MysBudgetIncomeCard } from "@/components/mys-budget-income-card";
 import { getMysExpenseCategoryLabels, getMysSubcategoryLabels, MYS_EXPENSE_CATEGORIES, MYS_SUBCATEGORIES_BY_CATEGORY } from "@/lib/labels";
-import { ALL_MONTHS, behalfPlan, plannedByMonth, sumAnnual } from "@/lib/mys-budget";
+import { ALL_MONTHS, behalfPlan, commissionByMonth, incomeAnnual, incomeByMonth, plannedByMonth, sumAnnual } from "@/lib/mys-budget";
 import { formatCurrency, round2 } from "@/lib/money";
 import { getTranslator } from "@/lib/i18n/locale";
-import type { MysBudgetLine, MysExpenseCategory } from "@/lib/types/database";
+import type { MysBudgetIncomeLine, MysBudgetLine, MysExpenseCategory } from "@/lib/types/database";
 
 type ActualRow = { category: MysExpenseCategory | null; amount: number; expense_date: string | null; client_price: number | null };
 
@@ -33,8 +34,9 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
   const subcatLabels = getMysSubcategoryLabels(locale);
 
   const supabase = await createClient();
-  const [{ data: lineRows, error: linesError }, { data: prevYearRows }, actuals] = await Promise.all([
+  const [{ data: lineRows, error: linesError }, { data: incomeRows, error: incomeError }, { data: prevYearRows }, actuals] = await Promise.all([
     supabase.from("mys_budget_lines").select("*").eq("year", year).order("created_at"),
+    supabase.from("mys_budget_income_lines").select("*").eq("year", year).order("created_at"),
     supabase.from("mys_budget_lines").select("id").eq("year", year - 1).limit(1),
     fetchAllRows<ActualRow>((from, to) =>
       supabase
@@ -55,6 +57,9 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
     );
   }
   const lines = (lineRows ?? []) as MysBudgetLine[];
+  // Income lines live in their own table (migration 0144); if it is not applied yet the expense budget keeps working and income shows a notice.
+  if (incomeError) console.error("MYS budget: loading mys_budget_income_lines failed (is migration 0144 applied?)", incomeError);
+  const incomeLines = (incomeError ? [] : incomeRows ?? []) as MysBudgetIncomeLine[];
 
   const linesByCategory = new Map<MysExpenseCategory, MysBudgetLine[]>();
   for (const l of lines) linesByCategory.set(l.category, [...(linesByCategory.get(l.category) ?? []), l]);
@@ -79,6 +84,9 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
     if (e.expense_date) actualByMonth[Number(e.expense_date.slice(5, 7)) - 1] += e.amount;
   }
   const plannedMonths = plannedByMonth(operatingLines);
+  const incomeAnn = incomeAnnual(incomeLines);
+  const commissionMonths = commissionByMonth(behalfLines);
+  const plannedIncomeMonths = incomeByMonth(incomeLines).map((v, i) => round2(v + commissionMonths[i]));
   const operatingBudget = sumAnnual(operatingLines);
   const behalf = behalfPlan(behalfLines);
   const monthNames = ALL_MONTHS.map((m) => new Date(2027, m - 1, 1).toLocaleString(locale, { month: "short" }));
@@ -136,6 +144,14 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
         )}
       </section>
 
+      <section className="mt-2 flex flex-col gap-2.5">
+        {incomeError ? (
+          <p role="alert" className="rounded-xl border border-fleet-coral/40 bg-white p-3 text-xs text-fleet-coral-text">{t("mys_budget_income_unavailable")}</p>
+        ) : (
+          <MysBudgetIncomeCard year={year} lines={incomeLines} locale={locale} />
+        )}
+      </section>
+
       <section className="mt-2 flex flex-col gap-2">
         <div className="text-sm font-bold text-fleet-ink">{t("mys_budget_result_title")}</div>
         <div className="overflow-hidden rounded-xl border border-fleet-border bg-white text-xs">
@@ -145,23 +161,25 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
             <span className="text-end">{t("mys_budget_actual")}</span>
           </div>
           {[
+            { label: t("mys_budget_income_title"), planned: incomeAnn, actual: null as number | null, tone: "" },
             { label: t("mys_budget_commission"), planned: behalf.margin, actual: round2(actualMargin), tone: "" },
             { label: t("mys_budget_operating"), planned: -operatingBudget, actual: -round2(operatingSpent), tone: "" },
-            { label: t("mys_budget_net"), planned: round2(behalf.margin - operatingBudget), actual: round2(actualMargin - operatingSpent), tone: "font-bold" },
+            { label: t("mys_budget_net"), planned: round2(incomeAnn + behalf.margin - operatingBudget), actual: null, tone: "font-bold" },
           ].map((row) => (
             <div key={row.label} className={`grid grid-cols-[minmax(0,1fr)_7rem_7rem] gap-x-2 border-t border-fleet-border px-3 py-2 ${row.tone}`}>
               <span className="text-fleet-ink">{row.label}</span>
               <span className={`text-end tabular-nums ${row.planned < 0 ? "text-fleet-coral-text" : "text-fleet-moss-text"}`} dir="ltr">{formatCurrency(row.planned)}</span>
-              <span className={`text-end tabular-nums ${row.actual < 0 ? "text-fleet-coral-text" : "text-fleet-moss-text"}`} dir="ltr">{formatCurrency(row.actual)}</span>
+              <span className={`text-end tabular-nums ${row.actual != null && row.actual < 0 ? "text-fleet-coral-text" : "text-fleet-moss-text"}`} dir="ltr">{row.actual == null ? "–" : formatCurrency(row.actual)}</span>
             </div>
           ))}
         </div>
+        <p className="text-2xs text-fleet-ink">{t("mys_budget_net_actual_note")}</p>
       </section>
 
       <section className="mt-2 flex flex-col gap-2">
         <div className="text-sm font-bold text-fleet-ink">{t("mys_budget_monthly_title")}</div>
         <div className="overflow-x-auto rounded-xl border border-fleet-border bg-white">
-          <table className="w-full min-w-[34rem] text-xs">
+          <table className="w-full min-w-[40rem] text-xs">
             <thead>
               <tr className="text-2xs uppercase tracking-wide text-fleet-ink">
                 <th className="px-3 py-2 text-start font-semibold" />
@@ -171,21 +189,25 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
               </tr>
             </thead>
             <tbody className="tabular-nums" dir="ltr">
-              <tr className="border-t border-fleet-border">
-                <th className="px-3 py-2 text-start font-semibold" dir="auto">{t("mys_budget_planned")}</th>
-                {plannedMonths.map((v, i) => (
-                  <td key={i} className="px-2 py-2 text-end">{Math.round(v).toLocaleString("en-US")}</td>
-                ))}
-              </tr>
-              <tr className="border-t border-fleet-border">
-                <th className="px-3 py-2 text-start font-semibold" dir="auto">{t("mys_budget_actual")}</th>
-                {actualByMonth.map((v, i) => (
-                  <td key={i} className={`px-2 py-2 text-end ${v > plannedMonths[i] && plannedMonths[i] > 0 ? "text-fleet-coral-text" : ""}`}>{v === 0 ? "–" : Math.round(v).toLocaleString("en-US")}</td>
-                ))}
-              </tr>
+              {[
+                { label: t("mys_budget_monthly_income"), values: plannedIncomeMonths, bold: false, signed: false },
+                { label: t("mys_budget_monthly_expenses_planned"), values: plannedMonths, bold: false, signed: false },
+                { label: t("mys_budget_monthly_net"), values: plannedIncomeMonths.map((v, i) => round2(v - plannedMonths[i])), bold: true, signed: true },
+                { label: t("mys_budget_monthly_expenses_actual"), values: actualByMonth.map(round2), bold: false, signed: false },
+              ].map((row) => (
+                <tr key={row.label} className={`border-t border-fleet-border ${row.bold ? "font-bold" : ""}`}>
+                  <th className="px-3 py-2 text-start font-semibold" dir="auto">{row.label}</th>
+                  {row.values.map((v, i) => (
+                    <td key={i} className={`px-2 py-2 text-end ${row.signed ? (v < 0 ? "text-fleet-coral-text" : "text-fleet-moss-text") : ""}`}>
+                      {v === 0 && !row.signed ? "–" : Math.round(v).toLocaleString("en-US")}
+                    </td>
+                  ))}
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
+        <p className="text-2xs text-fleet-ink">{t("mys_budget_monthly_note")}</p>
       </section>
     </div>
   );
