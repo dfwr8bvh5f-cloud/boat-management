@@ -60,3 +60,24 @@ export function incomeByMonth(lines: IncomeLine[]): number[] {
 export function incomeAnnual(lines: IncomeLine[]): number {
   return round2(lines.reduce((s, l) => s + l.amount * l.months.length, 0));
 }
+
+// Sums dated amounts into calendar months (index 0 = January) for one year.
+// A row with no date or a date outside `year` is not counted - never guessed.
+export function sumByMonth(rows: { amount: number; date: string | null }[], year: number): number[] {
+  const out = ALL_MONTHS.map(() => 0);
+  for (const r of rows) {
+    if (!r.date || Number(r.date.slice(0, 4)) !== year) continue;
+    const m = Number(r.date.slice(5, 7));
+    if (m >= 1 && m <= 12) out[m - 1] += r.amount;
+  }
+  return out.map(round2);
+}
+
+// Target attainment for an income target: what was reached against what was
+// planned. Null % with no target (a % of nothing would mislead). Uncapped, so
+// beating the target reads e.g. 125%.
+export function attainment(target: number, actual: number): { pct: number | null; diff: number } {
+  const t = round2(target);
+  const a = round2(actual);
+  return { pct: t > 0 ? Math.round((a / t) * 100) : null, diff: round2(a - t) };
+}

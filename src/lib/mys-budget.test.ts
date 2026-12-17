@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_MONTHS, behalfPlan, commissionByMonth, incomeAnnual, incomeByMonth, lineAnnual, plannedByMonth, sumAnnual } from "./mys-budget";
+import { ALL_MONTHS, behalfPlan, commissionByMonth, incomeAnnual, incomeByMonth, attainment, lineAnnual, plannedByMonth, sumAnnual, sumByMonth } from "./mys-budget";
 
 const line = (amount: number, months: number[], client_amount: number | null = null) => ({ amount, months, client_amount });
 
@@ -32,5 +32,23 @@ describe("mys budget maths", () => {
     expect(incomeByMonth(lines)[0]).toBe(1710);
     expect(incomeByMonth(lines)[2]).toBe(3990);
     expect(incomeAnnual(lines)).toBe(43320);
+  });
+  it("sums dated amounts into months of the year only", () => {
+    const m = sumByMonth(
+      [
+        { amount: 100, date: "2027-01-15" },
+        { amount: 50, date: "2027-01-31" },
+        { amount: 70, date: "2026-12-31" },
+        { amount: 5, date: null },
+      ],
+      2027
+    );
+    expect(m[0]).toBe(150);
+    expect(m.reduce((a, b) => a + b, 0)).toBe(150);
+  });
+  it("attainment has no % without a target", () => {
+    expect(attainment(0, 100).pct).toBeNull();
+    expect(attainment(200, 150)).toEqual({ pct: 75, diff: -50 });
+    expect(attainment(200, 250).pct).toBe(125);
   });
 });
