@@ -9,6 +9,7 @@ import { getMysExpenseCategoryLabels, MYS_EXPENSE_CATEGORIES } from "@/lib/label
 import { ALL_MONTHS, behalfPlan, commissionByMonth, incomeAnnual, incomeByMonth, plannedByMonth, sumAnnual } from "@/lib/mys-budget";
 import { MYS_COMPANY_INFO } from "@/lib/mys-company-info";
 import { round2 } from "@/lib/money";
+import { CumulativeResultChart, IncomeVsExpensesChart, StackedMonthlyChart } from "@/components/mys-budget-report-charts";
 import type { MysBudgetIncomeKind, MysBudgetIncomeLine, MysBudgetLine } from "@/lib/types/database";
 
 const INCOME_KIND_LABEL: Record<MysBudgetIncomeKind, string> = {
@@ -18,6 +19,16 @@ const INCOME_KIND_LABEL: Record<MysBudgetIncomeKind, string> = {
   other: "Other income",
 };
 
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// "Every month", "Dec", "Mar–Dec" or a list - from the line's own months.
+function whenLabel(months: number[]): string {
+  const m = [...months].sort((a, b) => a - b);
+  if (m.length === 12) return "Every month";
+  if (m.length === 1) return MON[m[0] - 1];
+  if (m.length > 1 && m[m.length - 1] - m[0] === m.length - 1) return `${MON[m[0] - 1]}–${MON[m[m.length - 1] - 1]}`;
+  return m.map((x) => MON[x - 1]).join(", ");
+}
+const money2 = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const money = (n: number) => `€${n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 
 // Printable "expected income vs expenses" report for one budget year - same
@@ -68,6 +79,31 @@ export default async function MysBudgetReportPage({ searchParams }: { searchPara
   const monthIncome = incomeByMonth(incomeLines).map((v, i) => round2(v + commission[i]));
   const monthExpenses = plannedByMonth(operating);
   const monthNames = ALL_MONTHS.map((m) => new Date(2000, m - 1, 1).toLocaleString("en-US", { month: "short" }));
+
+  type DetailRow = { name: string; amount: number; months: number[]; annual: number };
+  const toRow = (l: { name: string; amount: number; months: number[] }): DetailRow => ({ name: l.name, amount: l.amount, months: l.months, annual: round2(l.amount * l.months.length) });
+  const expenseGroups = MYS_EXPENSE_CATEGORIES.filter((c) => c !== "boat_payment")
+    .map((c) => ({ title: labels[c], rows: operating.filter((l) => l.category === c).map(toRow) }))
+    .filter((g) => g.rows.length > 0);
+  const expenseSeries = expenseGroups.map((g) => ({
+    name: g.title,
+    values: plannedByMonth(g.rows.map((r) => ({ amount: r.amount, months: r.months, client_amount: null }))),
+  }));
+  const incomeGroups = (Object.keys(INCOME_KIND_LABEL) as MysBudgetIncomeKind[])
+    .map((k) => ({ title: INCOME_KIND_LABEL[k], rows: incomeLines.filter((l) => l.kind === k).map(toRow) }))
+    .filter((g) => g.rows.length > 0);
+  const incomeSeries = [
+    ...incomeGroups.map((g) => ({ name: g.title, values: incomeByMonth(g.rows) })),
+    ...(behalf.margin > 0 ? [{ name: "Profit on behalf payments", values: commission }] : []),
+  ];
+  if (behalf.margin > 0) {
+    incomeGroups.push({
+      title: "Profit on behalf payments",
+      rows: behalfLines
+        .filter((l) => l.client_amount != null)
+        .map((l) => ({ name: `${l.name} (billed ${money2(l.client_amount ?? 0)} less cost ${money2(l.amount)})`, amount: round2((l.client_amount ?? 0) - l.amount), months: l.months, annual: round2(((l.client_amount ?? 0) - l.amount) * l.months.length) })),
+    });
+  }
 
   const th = "border-b border-fleet-border px-2 py-2 text-start";
   const td = "border-b border-dotted border-fleet-border px-2 py-1.5";
@@ -142,7 +178,36 @@ export default async function MysBudgetReportPage({ searchParams }: { searchPara
           </div>
         ))}
 
-        <div>
+        <div className="mb-6 break-inside-avoid">
+          <div className="mb-2 text-xs font-bold uppercase tracking-wide text-fleet-ink">Income vs Expenses, Month by Month (€)</div>
+          <IncomeVsExpensesChart income={monthIncome} expenses={monthExpenses} />
+          <div className="mb-2 mt-4 text-xs font-bold uppercase tracking-wide text-fleet-ink">Cumulative Result (€)</div>
+          <CumulativeResultChart income={monthIncome} expenses={monthExpenses} />
+        </div>
+
+        <div className="mb-6 print:break-before-page">
+          <div className="mb-2 text-xs font-bold uppercase tracking-wide text-fleet-ink">Expected Income: Every Source</div>
+          {incomeGroups.map((g) => (
+            <DetailTable key={g.title} title={g.title} rows={g.rows} th={th} td={td} />
+          ))}
+          <div className="mb-2 mt-4 break-inside-avoid">
+            <div className="mb-2 text-xs font-bold uppercase tracking-wide text-fleet-ink">Expected Income by Month and Source (€)</div>
+            <StackedMonthlyChart label="Expected income by month and source" series={incomeSeries} />
+          </div>
+        </div>
+
+        <div className="mb-6 print:break-before-page">
+          <div className="mb-2 text-xs font-bold uppercase tracking-wide text-fleet-ink">Expenses: Every Line</div>
+          {expenseGroups.map((g) => (
+            <DetailTable key={g.title} title={g.title} rows={g.rows} th={th} td={td} />
+          ))}
+          <div className="mb-2 mt-4 break-inside-avoid">
+            <div className="mb-2 text-xs font-bold uppercase tracking-wide text-fleet-ink">Expenses by Month and Category (€)</div>
+            <StackedMonthlyChart label="Expenses by month and category" series={expenseSeries} />
+          </div>
+        </div>
+
+        <div className="print:break-before-page">
           <div className="mb-2 text-xs font-bold uppercase tracking-wide text-fleet-ink">Month by Month</div>
           <table className="w-full border-collapse text-xs">
             <thead>
@@ -187,6 +252,41 @@ export default async function MysBudgetReportPage({ searchParams }: { searchPara
           Sep–Nov 2026. Income tax and VAT are not yet included (awaiting the accountant).
         </p>
       </div>
+    </div>
+  );
+}
+
+function DetailTable({ title, rows, th, td }: { title: string; rows: { name: string; amount: number; months: number[]; annual: number }[]; th: string; td: string }) {
+  const total = round2(rows.reduce((s, r) => s + r.annual, 0));
+  return (
+    <div className="mb-4 break-inside-avoid">
+      <div className="mb-1 mt-3 text-xs font-bold">{title}</div>
+      <table className="w-full border-collapse text-xs">
+        <thead>
+          <tr className="bg-fleet-paper">
+            <th className={th}>Item</th>
+            <th className={`${th} text-end`}>Per payment (€)</th>
+            <th className={th}>When</th>
+            <th className={`${th} text-end`}>Annual (€)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.name}>
+              <td className={td}>{r.name}</td>
+              <td className={`${td} text-end`}>{money2(r.amount)}</td>
+              <td className={td}>{whenLabel(r.months)}</td>
+              <td className={`${td} text-end`}>{money2(r.annual)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr className="font-bold">
+            <td colSpan={3} className="px-2 py-2 text-end">Subtotal</td>
+            <td className="px-2 py-2 text-end">{money2(total)}</td>
+          </tr>
+        </tfoot>
+      </table>
     </div>
   );
 }
