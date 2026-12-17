@@ -6,6 +6,7 @@
 -- Amounts per show as set by the owner (whole trip: lodging, travel, ferries,
 -- fees). Dusseldorf will not take place in 2027 - no line.
 --   Monaco   3,000   Genoa   3,000   Cannes   3,000   Poros   1,000
+--   Poros sponsorship 3,000 (separate line, on top of the 1,000 trip cost)
 -- MONTHS ARE PLACEHOLDERS (all September 2027): the owner has not given the
 -- dates yet. Cannes was 7-11 Sep in 2026; Monaco and Genoa are normally
 -- also in September; Poros has no date at all. Move each line to its real
@@ -17,7 +18,8 @@ with new_lines (category, subcategory, name, amount, months, notes) as (
     ('boat_shows', null, 'Monaco Yacht Show',        3000.00, '{9}'::integer[], 'Month is a placeholder - confirm'),
     ('boat_shows', null, 'Genoa Boat Show',          3000.00, '{9}'::integer[], 'Month is a placeholder - confirm'),
     ('boat_shows', null, 'Cannes Yachting Festival', 3000.00, '{9}'::integer[], 'Month is a placeholder - confirm (7-11 Sep in 2026)'),
-    ('boat_shows', null, 'Poros boat show',          1000.00, '{9}'::integer[], 'Month unknown - placeholder')
+    ('boat_shows', null, 'Poros boat show',          1000.00, '{9}'::integer[], 'Month unknown - placeholder'),
+    ('boat_shows', null, 'Poros boat show - sponsorship', 3000.00, '{9}'::integer[], 'Month unknown - placeholder')
 )
 insert into public.mys_budget_lines (year, category, subcategory, name, amount, months, notes)
 select 2027, n.category, n.subcategory, n.name, n.amount, n.months, n.notes
