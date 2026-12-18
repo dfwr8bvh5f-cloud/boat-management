@@ -86,10 +86,7 @@ export async function MysDashboardBudget({ year, kpis }: { year: number; kpis?: 
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-fleet-navy">
-          {t("mys_dash_charts_title")} {year}
-        </h2>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex items-center gap-3 text-xs">
           <nav aria-label="year" className="flex items-center gap-1.5">
             <Link href={`/mys?year=${year - 1}`} className="rounded-full border border-fleet-border bg-white px-2 py-0.5 font-semibold text-fleet-ink hover:bg-fleet-paper">{year - 1}</Link>
@@ -98,12 +95,6 @@ export async function MysDashboardBudget({ year, kpis }: { year: number; kpis?: 
           <Link href={`/mys/budget?year=${year}`} className="font-semibold text-fleet-navy underline underline-offset-2">{t("mys_dash_to_budget")}</Link>
         </div>
       </div>
-
-      {(!hasBudget || linesError || incomeLinesError) && (
-        <p className="rounded-xl border border-dashed border-fleet-border bg-white px-3 py-2.5 text-xs text-fleet-ink">
-          {linesError || incomeLinesError ? t("mys_dash_budget_error") : t("mys_dash_no_budget", { year })}
-        </p>
-      )}
 
       <Card title={t("mys_dash_monthly_chart")} note={t("mys_dash_monthly_note")}>
         {kpis}
