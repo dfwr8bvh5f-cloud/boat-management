@@ -8,7 +8,7 @@ import { getTranslator } from "@/lib/i18n/locale";
 import type { MysBudgetIncomeKind } from "@/lib/types/database";
 
 const PATH = "/mys/budget";
-const KINDS: MysBudgetIncomeKind[] = ["management_fee", "storage", "commission", "other", "casual_client"];
+const KINDS: MysBudgetIncomeKind[] = ["management_fee", "storage", "commission", "other"];
 
 async function parseIncomeLine(formData: FormData) {
   const { t } = await getTranslator();

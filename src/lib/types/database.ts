@@ -1008,7 +1008,7 @@ export type MysBudgetLine = {
 
 // One expected-income line of the MYS company budget (/mys/budget) - see
 // 0144_mys_budget_income.sql. Amounts exclude VAT; annual = amount x months.length.
-export type MysBudgetIncomeKind = "management_fee" | "storage" | "commission" | "other" | "casual_client";
+export type MysBudgetIncomeKind = "management_fee" | "storage" | "commission" | "other";
 export type MysBudgetIncomeLine = {
   id: string;
   year: number;
