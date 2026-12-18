@@ -512,43 +512,6 @@ export function MysExpensesManager({
     );
   };
 
-  // One row of the "pending" or "future" section (the regular list below is
-  // virtualized and renders its own rows).
-  const renderSectionRow = (e: MysExpenseWithUrl, isDraft: boolean) => {
-    const flag = reconciliationFlags?.[e.id];
-    if (editingRowId === e.id) return <div key={e.id}>{renderExpenseForm()}</div>;
-    return (
-      <div key={e.id} className="flex items-center gap-1.5">
-        {selectMode && (
-          <input
-            type="checkbox"
-            checked={selectedExpenseIds.has(e.id)}
-            onChange={() => toggleExpenseSelected(e.id)}
-            aria-label={t("select_row_word")}
-            className="h-4 w-4 shrink-0 accent-fleet-teal"
-          />
-        )}
-        <div className="min-w-0 flex-1">
-          <MysExpenseRow
-            isDraft={isDraft}
-            e={e}
-            flag={flag}
-            t={t}
-            categoryLabels={categoryLabels}
-            subcategoryLabels={subcategoryLabels}
-            paymentLabels={paymentLabels}
-            reconciliationFlagLabels={reconciliationFlagLabels}
-            applyingDateId={applyingDateId}
-            applySuggestedDate={applySuggestedDate}
-            startEdit={startEdit}
-            deletingId={deletingId}
-            setPendingDelete={setPendingDelete}
-          />
-        </div>
-      </div>
-    );
-  };
-
   const subcategoryOptions = categoryValue ? (MYS_SUBCATEGORIES_BY_CATEGORY[categoryValue] ?? []) : [];
   const isBoatPayment = categoryValue === "boat_payment";
   // Issued invoices of the picked client a NEW Behalf payment can be attached to.
