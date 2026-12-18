@@ -54,8 +54,9 @@ export function MysSideNav({ items }: { items: MysSideNavItem[] }) {
         aria-hidden
         className="absolute inset-y-0 left-0 w-px bg-fleet-border transition-opacity duration-200 group-hover:opacity-0 group-focus-within:opacity-0"
       />
-      <div className="h-full w-52 overflow-hidden">
-      <nav dir="ltr" className={`${closed ? "pointer-events-none !opacity-0 " : ""}flex w-52 flex-col gap-1 py-1 pl-0.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:delay-100 group-focus-within:opacity-100`}>
+      {/* Bleeds 12px past the container's left edge so the nav can sit 8px left of it: the row icons then line up with the "All boats" label in the header while the hover highlight keeps its own left padding. */}
+      <div className="-ml-3 h-full w-[13.75rem] overflow-hidden pl-3">
+      <nav dir="ltr" className={`${closed ? "pointer-events-none !opacity-0 " : ""}-ml-2 flex w-52 flex-col gap-1 py-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:delay-100 group-focus-within:opacity-100`}>
         {items.map((item) => {
           const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
           const row = ({ href, label, icon }: MysSideNavLeaf, active: boolean, nested = false) => {
