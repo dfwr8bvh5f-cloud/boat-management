@@ -19,7 +19,7 @@ const INCOME_KINDS = ["management_fee", "storage", "commission", "other"] as con
 // /mys/budget: behalf payments are pass-through and stay out of operating
 // expenses, and only deterministically measurable income (paid supplier
 // commissions + priced behalf-payment profit) is compared to a target.
-export async function MysDashboardBudget({ year }: { year: number }) {
+export async function MysDashboardBudget({ year, kpis }: { year: number; kpis?: React.ReactNode }) {
   const { t, locale } = await getTranslator();
   const categoryLabels = getMysExpenseCategoryLabels(locale);
   const supabase = await createClient();
@@ -106,6 +106,7 @@ export async function MysDashboardBudget({ year }: { year: number }) {
       )}
 
       <Card title={t("mys_dash_monthly_chart")} note={t("mys_dash_monthly_note")}>
+        {kpis}
         <MonthlyChart
           months={monthShort}
           income={measuredActual}

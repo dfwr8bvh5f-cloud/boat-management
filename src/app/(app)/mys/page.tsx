@@ -97,38 +97,40 @@ export default async function MysDashboardPage({ searchParams }: { searchParams:
   const reminderVisible = dueManagementFees.length > 0;
   const pageActions = <MysRecurringChargesLink locale={locale} />;
 
+  const kpis = (
+  // Income next to expenses, then the status (profit / loss) of that same period: month on the first row, year on the second. Expenses read as a negative in red; the status is green for profit, red for a loss.
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-3 gap-2">
+        <ReportKpiCard label={t("mys_income_month")} value={formatCurrency(incomeThisMonthTotal)} tone="positive" href="/mys/income" compact />
+        <ReportKpiCard label={t("mys_expenses_month")} value={formatCurrency(-expensesThisMonthTotal)} tone="negative" href="/mys/expenses" compact />
+        <ReportKpiCard
+          label={t(monthNet >= 0 ? "mys_profit_month" : "mys_loss_month")}
+          value={formatCurrency(monthNet)}
+          tone={monthNet >= 0 ? "positive" : "negative"}
+          compact
+        />
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <ReportKpiCard label={t("mys_income_year")} value={formatCurrency(incomeThisYearTotal)} tone="positive" href="/mys/income" compact />
+        <ReportKpiCard label={t("mys_expenses_year")} value={formatCurrency(-expensesThisYearTotal)} tone="negative" href="/mys/expenses" compact />
+        <ReportKpiCard
+          label={t(yearNet >= 0 ? "mys_profit_year" : "mys_loss_year")}
+          value={formatCurrency(yearNet)}
+          tone={yearNet >= 0 ? "positive" : "negative"}
+          compact
+        />
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <ReportKpiCard label={t("mys_outstanding_debts")} value={formatCurrency(outstandingDebtsTotal)} tone="negative" href="/mys/debts" compact />
+      </div>
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("mys_dashboard_title")} actions={<>
         {!reminderVisible && <div className="flex flex-wrap items-center gap-2">{pageActions}</div>}
       </>} />
-
-      {/* Income next to expenses, then the status (profit / loss) of that same period: month on the first row, year on the second. Expenses read as a negative in red; the status is green for profit, red for a loss. */}
-      <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-3 gap-2">
-          <ReportKpiCard label={t("mys_income_month")} value={formatCurrency(incomeThisMonthTotal)} tone="positive" href="/mys/income" compact />
-          <ReportKpiCard label={t("mys_expenses_month")} value={formatCurrency(-expensesThisMonthTotal)} tone="negative" href="/mys/expenses" compact />
-          <ReportKpiCard
-            label={t(monthNet >= 0 ? "mys_profit_month" : "mys_loss_month")}
-            value={formatCurrency(monthNet)}
-            tone={monthNet >= 0 ? "positive" : "negative"}
-            compact
-          />
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          <ReportKpiCard label={t("mys_income_year")} value={formatCurrency(incomeThisYearTotal)} tone="positive" href="/mys/income" compact />
-          <ReportKpiCard label={t("mys_expenses_year")} value={formatCurrency(-expensesThisYearTotal)} tone="negative" href="/mys/expenses" compact />
-          <ReportKpiCard
-            label={t(yearNet >= 0 ? "mys_profit_year" : "mys_loss_year")}
-            value={formatCurrency(yearNet)}
-            tone={yearNet >= 0 ? "positive" : "negative"}
-            compact
-          />
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          <ReportKpiCard label={t("mys_outstanding_debts")} value={formatCurrency(outstandingDebtsTotal)} tone="negative" href="/mys/debts" compact />
-        </div>
-      </div>
 
       <MysManagementFeeReminder
         dueRows={dueManagementFees}
@@ -136,7 +138,7 @@ export default async function MysDashboardPage({ searchParams }: { searchParams:
         actions={reminderVisible ? pageActions : undefined}
       />
 
-      <MysDashboardBudget year={chartsYear} />
+      <MysDashboardBudget year={chartsYear} kpis={kpis} />
     </div>
   );
 }
