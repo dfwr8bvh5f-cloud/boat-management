@@ -175,7 +175,7 @@ function MonthlyChart({ months, income, expenses, incomeTarget, expenseBudget, l
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-2xs text-fleet-ink">
         <Key color="bg-fleet-moss" text={legend.income} />
         <Key color="bg-fleet-coral" text={legend.expenses} />
-        {(incomeTarget || expenseBudget) && <Key color="bg-fleet-navy" text={legend.budget} />}
+        {(incomeTarget || expenseBudget) && <Key color="bg-fleet-ink" text={legend.budget} />}
       </div>
     </div>
   );
@@ -185,9 +185,9 @@ function MonthlyChart({ months, income, expenses, incomeTarget, expenseBudget, l
 // is easy to point at; hovering shows the amount right away (no native-title delay).
 function TargetLine({ value, label, bottom }: { value: number; label: string; bottom: string }) {
   return (
-    <div className="group/line absolute -inset-x-1 z-10 flex h-3 translate-y-1/2 items-center" style={{ bottom }}>
-      <div className="h-0.5 w-full bg-fleet-navy" />
-      <span dir="ltr" className="pointer-events-none absolute bottom-full start-1/2 mb-0.5 -translate-x-1/2 whitespace-nowrap rounded bg-fleet-navy px-1.5 py-0.5 text-3xs font-semibold tabular-nums text-white opacity-0 transition-opacity group-hover/line:opacity-100">
+    <div className="group/line absolute -inset-x-2 z-20 flex h-5 translate-y-1/2 items-center" style={{ bottom }}>
+      <div className="h-0.5 w-full bg-fleet-ink" />
+      <span dir="ltr" className="pointer-events-none absolute bottom-full start-1/2 mb-0.5 -translate-x-1/2 whitespace-nowrap rounded bg-fleet-navy px-1.5 py-0.5 text-2xs font-semibold tabular-nums text-white shadow opacity-0 transition-opacity group-hover/line:opacity-100">
         {label}: {formatCurrency(value)}
       </span>
     </div>
