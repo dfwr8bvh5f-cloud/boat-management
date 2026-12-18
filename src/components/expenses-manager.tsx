@@ -1245,8 +1245,12 @@ export function ExpensesManager({
 
   // Only names the fields actually missing on this attempt, not a fixed
   // list of all three regardless of which ones were really left blank.
+  // A debt MYS paid and bills back has no payment method of its own until the
+  // boat repays (the server ignores any method sent for it), so the form
+  // neither shows nor asks for one.
+  const editingManagedDebt = editing != null && isManagedInMysDebts(editing);
   const missingFieldLabels = () =>
-    [!dateValue && t("date"), !categoryValue && t("category"), !paymentMethodValue && t("payment_method")].filter(Boolean).join(" / ");
+    [!dateValue && t("date"), !categoryValue && t("category"), !editingManagedDebt && !paymentMethodValue && t("payment_method")].filter(Boolean).join(" / ");
 
   const doSaveExpense = async (formData: FormData) => {
     setSaveError(null);
@@ -1299,7 +1303,7 @@ export function ExpensesManager({
         // the first place (see ExpensePaymentPlanFields below) - the
         // missing-fields confirm only applies to a normal single-payment
         // expense.
-        if (!isPaymentPlan && (!dateValue || !categoryValue || !paymentMethodValue)) {
+        if (!isPaymentPlan && (!dateValue || !categoryValue || (!editingManagedDebt && !paymentMethodValue))) {
           setPendingFormData(formData);
           return;
         }
@@ -1437,7 +1441,7 @@ export function ExpensesManager({
             />
           </div>
         )}
-        {!isPaymentPlan && (
+        {!isPaymentPlan && !editingManagedDebt && (
           <div className="flex flex-col gap-1.5">
             <label className="text-xs text-fleet-ink">{t("payment_method")}</label>
             <CustomSelect
