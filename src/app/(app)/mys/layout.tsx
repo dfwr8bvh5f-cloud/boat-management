@@ -33,6 +33,11 @@ export default async function MysLayout({
     { href: "/mys/salaries", label: t("mys_nav_salaries"), icon: "salaries" },
     { href: "/mys/budget", label: t("mys_nav_budget"), icon: "budget" },
     {
+      href: "/mys/financial-overview",
+      label: t("mys_nav_financial_overview"),
+      icon: "financialOverview",
+    },
+    {
       href: "/mys/bank-reconciliation",
       label: t("mys_nav_bank_reconciliation"),
       icon: "bankReconciliation",
@@ -84,6 +89,11 @@ export default async function MysLayout({
             href="/mys/budget"
             label={t("mys_nav_budget")}
             icon="budget"
+          />
+          <TabLink
+            href="/mys/financial-overview"
+            label={t("mys_nav_financial_overview")}
+            icon="financialOverview"
           />
           {/* Pinned to the physical far-right of the row in both directions
             (last in LTR, first in RTL). */}

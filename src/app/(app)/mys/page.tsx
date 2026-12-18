@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/page-header";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ReportKpiCard } from "@/components/report-kpi-card";
+import { MysDashboardBudget } from "@/components/mys-dashboard-budget";
 import { MysManagementFeeReminder } from "@/components/mys-management-fee-reminder";
 import { MysRecurringChargesLink } from "@/components/mys-recurring-charges-link";
 import { getTranslator } from "@/lib/i18n/locale";
@@ -11,13 +12,16 @@ import { formatCurrency } from "@/lib/money";
 import { computeDueManagementFee } from "@/lib/mys-management-fees";
 import { loadOpenMysDebtsTotals } from "@/lib/mys-debts-data";
 
-export default async function MysDashboardPage() {
+export default async function MysDashboardPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const profile = await requireProfile();
   if (profile.role !== "management") redirect("/");
 
   const { t, locale } = await getTranslator();
 
   const { thisMonth, thisYear, firstOfNextMonth } = thisMonthYearBounds();
+  // Budget charts year: current year by default, ?year= to look at another (e.g. 2027, the planned year).
+  const requestedYear = Number((await searchParams).year);
+  const chartsYear = Number.isInteger(requestedYear) && requestedYear >= 2000 && requestedYear <= 2100 ? requestedYear : Number(thisYear);
 
   const supabase = await createClient();
 
@@ -131,6 +135,8 @@ export default async function MysDashboardPage() {
         locale={locale}
         actions={reminderVisible ? pageActions : undefined}
       />
+
+      <MysDashboardBudget year={chartsYear} />
     </div>
   );
 }

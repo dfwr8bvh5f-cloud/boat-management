@@ -387,7 +387,11 @@ export async function updateExpense(boatId: string, expenseId: string, formData:
       amount,
       category,
       subcategory,
-      payment_method: paymentMethod,
+      // A debt MYS paid and bills back never takes its payment method from
+      // this form: it gets one only when the boat actually repays (see
+      // syncMysDebtSettledStatus in actions/mys.ts), so an open debt can't be
+      // counted as already paid from the boat's bank/cash.
+      ...(wasManagedDebt ? {} : { payment_method: paymentMethod }),
       paid_by: paidBy,
       expense_date: expenseDate,
       notes,
