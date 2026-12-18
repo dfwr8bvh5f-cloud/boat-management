@@ -103,6 +103,81 @@ export default async function MysIncomePage() {
   ];
   const signedUrlByPath = await getCachedSignedUrls("receipts", invoicePaths);
 
+  // Informational only: the real margin on behalf payments ("boat_payment"
+  // mys_expenses rows, cost = amount, billed = client_price) once the debt is
+  // fully paid. Resolved from the income row's own debt link, or - for a row
+  // auto-recorded from a paid invoice - from that invoice's source-linked
+  // lines. A row with any behalf line lacking a client_price gets no figure
+  // at all (never a guessed or partial one). Never touches `amount`.
+  const { data: invoiceSourceLines } =
+    linkedInvoiceIds.length > 0
+      ? await supabase
+          .from("mys_invoice_lines")
+          .select("invoice_id, source_type, source_id")
+          .in("invoice_id", linkedInvoiceIds)
+          .not("source_type", "is", null)
+      : { data: [] as { invoice_id: string; source_type: "charge" | "ad_hoc"; source_id: string | null }[] };
+  const sourceLines = (invoiceSourceLines ?? []).filter((l) => l.source_id);
+  const chargeIds = [
+    ...new Set([
+      ...income.flatMap((i) => (i.linked_expense_id ? [i.linked_expense_id] : [])),
+      ...sourceLines.filter((l) => l.source_type === "charge").map((l) => l.source_id as string),
+    ]),
+  ];
+  const adHocIds = [
+    ...new Set([
+      ...income.flatMap((i) => (i.linked_ad_hoc_charge_id ? [i.linked_ad_hoc_charge_id] : [])),
+      ...sourceLines.filter((l) => l.source_type === "ad_hoc").map((l) => l.source_id as string),
+    ]),
+  ];
+  type BehalfRow = { amount: number; client_price: number | null; linked_expense_id: string | null; linked_ad_hoc_charge_id: string | null };
+  const [behalfByCharge, behalfByAdHoc, settledCharges, paidAdHoc] = await Promise.all([
+    fetchRowsForIds<BehalfRow>(chargeIds, (chunk) =>
+      supabase.from("mys_expenses").select("amount, client_price, linked_expense_id, linked_ad_hoc_charge_id").eq("category", "boat_payment").in("linked_expense_id", chunk)
+    ),
+    fetchRowsForIds<BehalfRow>(adHocIds, (chunk) =>
+      supabase.from("mys_expenses").select("amount, client_price, linked_expense_id, linked_ad_hoc_charge_id").eq("category", "boat_payment").in("linked_ad_hoc_charge_id", chunk)
+    ),
+    fetchRowsForIds<{ id: string; mys_charge_settled_at: string | null }>(chargeIds, (chunk) =>
+      supabase.from("expenses").select("id, mys_charge_settled_at").in("id", chunk)
+    ),
+    fetchRowsForIds<{ id: string; status: string }>(adHocIds, (chunk) =>
+      supabase.from("mys_ad_hoc_charges").select("id, status").in("id", chunk)
+    ),
+  ]);
+  const behalfOf = (kind: "charge" | "ad_hoc", id: string) =>
+    (kind === "charge" ? behalfByCharge : behalfByAdHoc).filter((r) =>
+      kind === "charge" ? r.linked_expense_id === id : r.linked_ad_hoc_charge_id === id
+    );
+  const settledCharge = new Set(settledCharges.filter((c) => c.mys_charge_settled_at).map((c) => c.id));
+  const paidAdHocSet = new Set(paidAdHoc.filter((c) => c.status === "paid").map((c) => c.id));
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  const behalfMarginFor = (i: MysIncome): { cost: number; billed: number; margin: number } | null => {
+    const debts: { kind: "charge" | "ad_hoc"; id: string; paid: boolean }[] = [];
+    if (i.linked_expense_id) debts.push({ kind: "charge", id: i.linked_expense_id, paid: settledCharge.has(i.linked_expense_id) });
+    if (i.linked_ad_hoc_charge_id) debts.push({ kind: "ad_hoc", id: i.linked_ad_hoc_charge_id, paid: paidAdHocSet.has(i.linked_ad_hoc_charge_id) });
+    if (i.mys_invoice_id) {
+      // An income row exists for an invoice only once it is fully paid.
+      for (const l of sourceLines.filter((x) => x.invoice_id === i.mys_invoice_id)) {
+        debts.push({ kind: l.source_type, id: l.source_id as string, paid: true });
+      }
+    }
+    let cost = 0;
+    let billed = 0;
+    let found = false;
+    for (const d of debts) {
+      const rows = behalfOf(d.kind, d.id);
+      if (rows.length === 0) continue;
+      if (!d.paid || rows.some((r) => r.client_price == null)) return null;
+      found = true;
+      for (const r of rows) {
+        cost += r.amount;
+        billed += r.client_price as number;
+      }
+    }
+    return found ? { cost: round2(cost), billed: round2(billed), margin: round2(billed - cost) } : null;
+  };
+
   const withUrls = income.map((i) => {
     const linkedPath = i.mys_invoice_id ? (linkedInvoicePathById.get(i.mys_invoice_id) ?? null) : null;
     const ownPath = i.invoice_path ?? linkedPath;
@@ -117,6 +192,7 @@ export default async function MysIncomePage() {
       invoiceUrl: (ownPath && signedUrlByPath.get(ownPath)) ?? null,
       issuedInvoices,
       attachments,
+      behalfMargin: behalfMarginFor(i),
       displayDescription: (i.mys_invoice_id && invoiceNumberById.get(i.mys_invoice_id)) || i.description,
     };
   });

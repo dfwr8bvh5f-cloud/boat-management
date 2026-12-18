@@ -19,11 +19,13 @@ function monthNames(locale: Locale): string[] {
 
 function IncomeForm({
   initial,
+  kinds,
   locale,
   onSubmit,
   onCancel,
 }: {
   initial?: MysBudgetIncomeLine;
+  kinds: MysBudgetIncomeKind[];
   locale: Locale;
   onSubmit: (formData: FormData) => Promise<void>;
   onCancel: () => void;
@@ -50,8 +52,8 @@ function IncomeForm({
     >
       <input name="name" required defaultValue={initial?.name ?? ""} placeholder={t("mys_budget_income_name_placeholder")} aria-label={t("mys_budget_income_name_placeholder")} autoFocus className={`${INPUT} w-full`} />
       <div className="flex flex-wrap items-center gap-2">
-        <select name="kind" defaultValue={initial?.kind ?? "management_fee"} aria-label={t("mys_budget_income_kind_label")} className={`${INPUT} w-full sm:w-56`}>
-          {KINDS.map((k) => (
+        <select name="kind" defaultValue={initial?.kind ?? kinds[0]} aria-label={t("mys_budget_income_kind_label")} className={`${INPUT} w-full sm:w-56`}>
+          {kinds.map((k) => (
             <option key={k} value={k}>
               {translate(locale, `mys_budget_income_kind_${k}`)}
             </option>
@@ -91,7 +93,9 @@ function IncomeForm({
 // commissions...). Amounts exclude VAT. Planned only - no "actual" column,
 // because recorded income also holds cost recoveries that must not be
 // compared against fee income.
-export function MysBudgetIncomeCard({ year, lines, locale }: { year: number; lines: MysBudgetIncomeLine[]; locale: Locale }) {
+// `title` and `kinds` let the budget page show one card per type of income
+// (each with only its own kinds); without them it is the single all-kinds card.
+export function MysBudgetIncomeCard({ year, lines, locale, title, kinds = KINDS }: { year: number; lines: MysBudgetIncomeLine[]; locale: Locale; title?: string; kinds?: MysBudgetIncomeKind[] }) {
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate(locale, key, vars);
   const names = monthNames(locale);
   const [open, setOpen] = useState(false);
@@ -103,7 +107,7 @@ export function MysBudgetIncomeCard({ year, lines, locale }: { year: number; lin
     <div className="rounded-xl border border-fleet-border bg-white">
       <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2 p-3 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fleet-teal/40 sm:p-4">
         <ChevronDown size={14} className={`transition-transform ${open ? "rotate-180" : ""}`} />
-        <span className="flex-1 text-sm font-bold text-fleet-ink">{t("mys_budget_income_title")}</span>
+        <span className="flex-1 text-sm font-bold text-fleet-ink">{title ?? t("mys_budget_income_title")}</span>
         <span className="text-sm font-semibold tabular-nums text-fleet-moss-text" dir="ltr">{formatCurrency(incomeAnnual(lines))}</span>
       </button>
       {open && (
@@ -115,6 +119,7 @@ export function MysBudgetIncomeCard({ year, lines, locale }: { year: number; lin
               <IncomeForm
                 key={line.id}
                 initial={line}
+                kinds={kinds}
                 locale={locale}
                 onSubmit={async (fd) => {
                   await updateMysBudgetIncomeLine(line.id, fd);
@@ -168,6 +173,7 @@ export function MysBudgetIncomeCard({ year, lines, locale }: { year: number; lin
           )}
           {adding ? (
             <IncomeForm
+              kinds={kinds}
               locale={locale}
               onSubmit={async (fd) => {
                 await addMysBudgetIncomeLine(year, fd);

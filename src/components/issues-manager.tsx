@@ -1005,10 +1005,6 @@ export function IssuesManager({
             />
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <ExportMenu locale={locale} onExcel={exportCsv} onPdf={exportPdf} onPrint={() => window.print()} />
-          </div>
-
           <label className="flex items-center gap-1.5 text-xs text-fleet-ink">
             {t("sort_by")}
             <CustomSelect ordered
@@ -1025,9 +1021,12 @@ export function IssuesManager({
           </label>
 
           <div>
-            <Chip active={activeFilterCount > 0} onClick={() => setShowFilters((s) => !s)}>
-              <Filter size={14} /> {t("issue_filters")}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
-            </Chip>
+            <div className="flex flex-wrap items-center gap-2">
+              <Chip active={activeFilterCount > 0} onClick={() => setShowFilters((s) => !s)}>
+                <Filter size={14} /> {t("issue_filters")}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+              </Chip>
+              <ExportMenu locale={locale} onExcel={exportCsv} onPdf={exportPdf} onPrint={() => window.print()} />
+            </div>
             {showFilters && (
               <div className="mt-2 flex flex-col gap-3 rounded-xl border border-fleet-border bg-white p-3">
                 <div>

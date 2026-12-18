@@ -1,7 +1,6 @@
 "use client";
 
 import { Download, FileSpreadsheet, FileText, Printer } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/custom-select";
 import { translate } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/dictionaries";
@@ -12,6 +11,11 @@ import type { Locale } from "@/lib/i18n/dictionaries";
 // pill) with up to three actions. An action that isn't passed is simply not
 // listed, so a screen with nothing to export to Excel shows only what it has.
 type Action = "excel" | "pdf" | "print";
+
+// Exactly the idle look of <Chip> (the "Filters" toggle), so the two sit side by
+// side as one matching pair wherever both exist.
+const TRIGGER_CLASS =
+  "inline-flex w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-fleet-border bg-white px-3 py-1.5 text-xs font-bold text-fleet-navy transition-colors hover:bg-fleet-paper";
 
 
 export function ExportMenu({
@@ -38,9 +42,9 @@ export function ExportMenu({
     const Icon = { excel: FileSpreadsheet, pdf: FileText, print: Printer }[only];
     return (
       <div className="print:hidden">
-        <Button type="button" variant="secondary" size="compact" onClick={() => void handlers[only]?.()}>
+        <button type="button" onClick={() => void handlers[only]?.()} className={TRIGGER_CLASS}>
           <Icon size={14} /> {options[0].label}
-        </Button>
+        </button>
       </div>
     );
   }
@@ -62,7 +66,7 @@ export function ExportMenu({
           else void run();
         }}
         trigger={
-          <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-fleet-border bg-white px-3 py-1.5 text-xs font-bold text-fleet-ink hover:bg-fleet-paper">
+          <span className={TRIGGER_CLASS}>
             <Download size={14} /> {t("export_menu_label")}
           </span>
         }
