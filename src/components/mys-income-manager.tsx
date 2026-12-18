@@ -48,7 +48,13 @@ const inputClass = INPUT_CLASS_COMPACT;
 // to `rows`, since INPUT_CLASS_COMPACT's h-8 is meant for one-line fields.
 const textareaClass = `${INPUT_CLASS_COMPACT} h-auto resize-none py-1.5`;
 
+// Deterministic income type (see the income page) - an untyped row matches
+// no type filter.
+export type MysIncomeType = "management" | "behalf" | "sales" | "commission";
+const INCOME_TYPES: MysIncomeType[] = ["management", "behalf", "sales", "commission"];
+
 type MysIncomeWithUrl = MysIncome & {
+  incomeTypes: MysIncomeType[];
   invoiceUrl: string | null;
   // Set only for a row auto-recorded from a supplier commission payment -
   // every "issued" invoice currently on that commission, resolved live
@@ -140,19 +146,21 @@ export function MysIncomeManager({
   const paymentMethodsPresent = [...new Set(income.flatMap((i) => (i.payment_method ? [i.payment_method] : [])))];
   // Payer filter: one client at a time, exact match on the recorded name.
   const [clientFilter, setClientFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState<MysIncomeType | "">("");
   const [showFilters, setShowFilters] = useState(false);
   const payerNames = [...new Set(income.flatMap((i) => (i.client_name ? [i.client_name] : [])))].sort((a, b) =>
     a.localeCompare(b)
   );
-  const activeFilterCount = (paymentMethodFilter ? 1 : 0) + (clientFilter ? 1 : 0);
+  const activeFilterCount = (paymentMethodFilter ? 1 : 0) + (clientFilter ? 1 : 0) + (typeFilter ? 1 : 0);
   const filteredIncome = useMemo(
     () =>
       income.filter(
         (i) =>
           (!paymentMethodFilter || i.payment_method === paymentMethodFilter) &&
-          (!clientFilter || i.client_name === clientFilter)
+          (!clientFilter || i.client_name === clientFilter) &&
+          (!typeFilter || i.incomeTypes.includes(typeFilter))
       ),
-    [income, paymentMethodFilter, clientFilter]
+    [income, paymentMethodFilter, clientFilter, typeFilter]
   );
   // Free-text search narrows the visible list only - it never shrinks the
   // total below, so typing a client's name to find their row can't be
@@ -695,18 +703,29 @@ export function MysIncomeManager({
                 </div>
               </div>
             )}
+            <div>
+              <div className="mb-1.5 text-2xs font-bold text-fleet-ink">{t("mys_income_type_label")}</div>
+              <div className="flex flex-wrap gap-1.5">
+                {INCOME_TYPES.map((k) => (
+                  <Chip key={k} active={typeFilter === k} onClick={() => setTypeFilter((prev) => (prev === k ? "" : k))}>
+                    {t(`mys_income_type_${k}`)}
+                  </Chip>
+                ))}
+              </div>
+            </div>
             {payerNames.length > 0 && (
               <div>
                 <div className="mb-1.5 text-2xs font-bold text-fleet-ink">{t("mys_client_name_label")}</div>
-                <CustomSelect
-                  locale={locale}
-                  searchable
-                  value={clientFilter}
-                  onChange={setClientFilter}
-                  placeholder={t("mys_client_name_label")}
-                  options={payerNames.map((n) => ({ value: n, label: n }))}
-                  className="w-full sm:w-64"
-                />
+                <div className="w-full sm:w-64">
+                  <CustomSelect
+                    locale={locale}
+                    searchable
+                    value={clientFilter}
+                    onChange={setClientFilter}
+                    placeholder={t("mys_client_name_label")}
+                    options={payerNames.map((n) => ({ value: n, label: n }))}
+                  />
+                </div>
               </div>
             )}
             {activeFilterCount > 0 && (
@@ -715,6 +734,7 @@ export function MysIncomeManager({
                 onClick={() => {
                   setPaymentMethodFilter("");
                   setClientFilter("");
+                  setTypeFilter("");
                 }}
                 className="w-fit text-xs text-fleet-coral-text"
               >
@@ -906,9 +926,7 @@ export function MysIncomeManager({
                     </div>
                     {i.behalfMargin && (
                       <div className="truncate text-2xs text-fleet-ink">
-                        {t("mys_income_behalf_margin")}: {t("mys_income_behalf_paid")}{" "}
-                        <span dir="ltr">{formatCurrency(i.behalfMargin.cost)}</span> · {t("mys_income_behalf_billed")}{" "}
-                        <span dir="ltr">{formatCurrency(i.behalfMargin.billed)}</span> · {t("mys_income_behalf_profit")}{" "}
+                        {t("mys_income_behalf_profit")}{" "}
                         <span dir="ltr" className="font-bold">{formatCurrency(i.behalfMargin.margin)}</span>
                       </div>
                     )}

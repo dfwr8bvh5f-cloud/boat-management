@@ -8,7 +8,7 @@ import type { BudgetSubcategory } from "@/lib/types/database";
 
 type Mode = "fixed" | "rate";
 
-const INPUT = "rounded-md border border-fleet-border bg-white px-2 py-1.5 text-xs";
+const INPUT = "rounded-md border border-fleet-border bg-white px-2 py-1.5 text-sm";
 
 // Compact add / edit form for one budget subcategory. A line is either a
 // fixed amount or rate x quantity (+ optional unit); only the fields of the

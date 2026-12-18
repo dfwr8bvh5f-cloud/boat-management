@@ -11,7 +11,7 @@ import { translate } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/dictionaries";
 import type { MysBudgetLine, MysExpenseCategory } from "@/lib/types/database";
 
-const INPUT = "rounded-md border border-fleet-border bg-white px-2 py-1.5 text-xs";
+const INPUT = "rounded-md border border-fleet-border bg-white px-2 py-1.5 text-sm";
 
 function monthNames(locale: Locale): string[] {
   return ALL_MONTHS.map((m) => new Date(2027, m - 1, 1).toLocaleString(locale, { month: "short" }));
