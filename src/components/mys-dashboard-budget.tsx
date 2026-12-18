@@ -71,8 +71,10 @@ export async function MysDashboardBudget({ year, debtsTotal, upcomingBilling }: 
   // Plan, by calendar month.
   const plannedExpenses = plannedByMonth(operatingLines);
   const behalfCommission = commissionByMonth(behalfLines);
-  const commissionLines = incomeLines.filter((l) => l.kind === "commission");
-  const measuredTarget = incomeByMonth(commissionLines).map((v, i) => round2(v + behalfCommission[i]));
+  // Income target = the whole income budget (management fee, storage, commission,
+  // other) plus the planned profit on behalf payments - the same scope as the
+  // recorded-income bars it is compared with.
+  const incomeTarget = incomeByMonth(incomeLines).map((v, i) => round2(v + behalfCommission[i]));
 
   const monthShort = ALL_MONTHS.map((m) => new Date(2027, m - 1, 1).toLocaleString(locale, { month: "short" }));
   const sum = (a: number[]) => round2(a.reduce((x, y) => x + y, 0));
@@ -116,7 +118,7 @@ export async function MysDashboardBudget({ year, debtsTotal, upcomingBilling }: 
           months={monthShort}
           income={recordedIncome}
           expenses={recordedExpenses.map(round2)}
-          incomeTarget={hasBudget ? measuredTarget : null}
+          incomeTarget={hasBudget ? incomeTarget : null}
           expenseBudget={hasBudget ? plannedExpenses : null}
           legend={{ income: t("mys_dash_legend_income"), expenses: t("mys_dash_legend_expenses"), budget: t("mys_dash_legend_budget") }}
         />
@@ -151,17 +153,17 @@ function MonthlyChart({ months, income, expenses, incomeTarget, expenseBudget, l
   const pct = (v: number) => `${(v / max) * 100}%`;
   return (
     <div className="flex flex-col gap-2">
-      <div className="overflow-x-auto"><div dir="ltr" className="grid min-w-[56rem] grid-cols-12 gap-1">
+      <div className="overflow-x-auto pt-8"><div dir="ltr" className="grid min-w-[56rem] grid-cols-12 gap-1">
         {months.map((m, i) => (
           <div key={m} className="flex flex-col items-center gap-1">
             <div className="flex h-36 w-full items-end justify-center gap-1 border-b border-fleet-border">
               <div className="relative flex h-full w-2/5 max-w-4 items-end">
                 <div className="w-full rounded-t bg-fleet-moss" style={{ height: pct(income[i]) }} title={`${legend.income}: ${formatCurrency(income[i])}`} />
-                {incomeTarget && incomeTarget[i] > 0 && <div className="absolute -inset-x-0.5 z-10 h-0.5 bg-fleet-navy" style={{ bottom: pct(incomeTarget[i]) }} title={`${legend.budget}: ${formatCurrency(incomeTarget[i])}`} />}
+                {incomeTarget && incomeTarget[i] > 0 && <TargetLine value={incomeTarget[i]} label={legend.budget} bottom={pct(incomeTarget[i])} />}
               </div>
               <div className="relative flex h-full w-2/5 max-w-4 items-end">
                 <div className="w-full rounded-t bg-fleet-coral" style={{ height: pct(expenses[i]) }} title={`${legend.expenses}: ${formatCurrency(expenses[i])}`} />
-                {expenseBudget && expenseBudget[i] > 0 && <div className="absolute -inset-x-0.5 z-10 h-0.5 bg-fleet-navy" style={{ bottom: pct(expenseBudget[i]) }} title={`${legend.budget}: ${formatCurrency(expenseBudget[i])}`} />}
+                {expenseBudget && expenseBudget[i] > 0 && <TargetLine value={expenseBudget[i]} label={legend.budget} bottom={pct(expenseBudget[i])} />}
               </div>
             </div>
             <span className="text-3xs text-fleet-ink">{m}</span>
@@ -175,6 +177,19 @@ function MonthlyChart({ months, income, expenses, incomeTarget, expenseBudget, l
         <Key color="bg-fleet-coral" text={legend.expenses} />
         {(incomeTarget || expenseBudget) && <Key color="bg-fleet-navy" text={legend.budget} />}
       </div>
+    </div>
+  );
+}
+
+// The dark target / budget line. Its hit area is taller than the 2px line so it
+// is easy to point at; hovering shows the amount right away (no native-title delay).
+function TargetLine({ value, label, bottom }: { value: number; label: string; bottom: string }) {
+  return (
+    <div className="group/line absolute -inset-x-1 z-10 flex h-3 translate-y-1/2 items-center" style={{ bottom }}>
+      <div className="h-0.5 w-full bg-fleet-navy" />
+      <span dir="ltr" className="pointer-events-none absolute bottom-full start-1/2 mb-0.5 -translate-x-1/2 whitespace-nowrap rounded bg-fleet-navy px-1.5 py-0.5 text-3xs font-semibold tabular-nums text-white opacity-0 transition-opacity group-hover/line:opacity-100">
+        {label}: {formatCurrency(value)}
+      </span>
     </div>
   );
 }
