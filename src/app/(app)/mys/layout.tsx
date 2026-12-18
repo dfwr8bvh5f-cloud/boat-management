@@ -22,13 +22,16 @@ export default async function MysLayout({
   // same tabs for phones.
   const sideItems = [
     { href: "/mys/expenses", label: t("mys_nav_expenses"), icon: "expenses" },
-    { href: "/mys/income", label: t("mys_nav_income"), icon: "income" },
-    { href: "/mys/debts", label: t("mys_nav_debts"), icon: "debts" },
-    { href: "/mys/invoices", label: t("mys_nav_invoices"), icon: "invoices" },
     {
-      href: "/mys/commissions",
-      label: t("mys_nav_commissions"),
-      icon: "commissions",
+      href: "/mys/income",
+      label: t("mys_nav_income"),
+      icon: "income",
+      // Open right under Income while the pointer is over it.
+      children: [
+        { href: "/mys/debts", label: t("mys_nav_debts"), icon: "debts" },
+        { href: "/mys/invoices", label: t("mys_nav_invoices"), icon: "invoices" },
+        { href: "/mys/commissions", label: t("mys_nav_commissions"), icon: "commissions" },
+      ],
     },
     { href: "/mys/salaries", label: t("mys_nav_salaries"), icon: "salaries" },
     { href: "/mys/budget", label: t("mys_nav_budget"), icon: "budget" },

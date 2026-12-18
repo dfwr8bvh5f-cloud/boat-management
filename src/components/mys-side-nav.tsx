@@ -4,7 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { TAB_ICONS, type TabIconName } from "@/components/tab-link";
 
-export type MysSideNavItem = { href: string; label: string; icon: TabIconName };
+export type MysSideNavLeaf = { href: string; label: string; icon: TabIconName };
+// A group has a main page of its own plus pages that open right under it
+// while the pointer is over the group (in the menu itself, not a separate panel).
+export type MysSideNavItem = MysSideNavLeaf & { children?: readonly MysSideNavLeaf[] };
 
 // Vertical menu for the MYS section (wide screens only - the layout keeps the
 // horizontal TabLink row on phones). Boat pages never use this component.
@@ -29,22 +32,35 @@ export function MysSideNav({ items }: { items: MysSideNavItem[] }) {
       />
       <div className="h-full w-52 overflow-hidden">
       <nav dir="ltr" className="flex w-52 flex-col gap-1 py-1 pl-0.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:delay-100 group-focus-within:opacity-100">
-        {items.map(({ href, label, icon }) => {
-          const active = pathname === href || pathname.startsWith(`${href}/`);
-          const Icon = TAB_ICONS[icon];
+        {items.map((item) => {
+          const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+          const row = ({ href, label, icon }: MysSideNavLeaf, active: boolean, nested = false) => {
+            const Icon = TAB_ICONS[icon];
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={pathname === href ? "page" : undefined}
+                title={label}
+                className={`flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-semibold transition-colors ${nested ? "ps-8 font-medium" : ""} ${
+                  active ? "bg-fleet-navy/5 text-fleet-navy" : "text-fleet-ink hover:bg-fleet-navy/5 hover:text-fleet-navy"
+                }`}
+              >
+                <Icon size={18} strokeWidth={2.25} className="h-[18px] w-[18px] shrink-0" />
+                <span className="min-w-0 whitespace-nowrap">{label}</span>
+              </Link>
+            );
+          };
+          if (!item.children?.length) return row(item, isActive(item.href));
+          const childActive = item.children.some((c) => isActive(c.href));
           return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              title={label}
-              className={`flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-semibold transition-colors ${
-                active ? "bg-fleet-navy/5 text-fleet-navy" : "text-fleet-ink hover:bg-fleet-navy/5 hover:text-fleet-navy"
-              }`}
-            >
-              <Icon size={18} strokeWidth={2.25} className="h-[18px] w-[18px] shrink-0" />
-              <span className="min-w-0 whitespace-nowrap">{label}</span>
-            </Link>
+            <div key={item.href} className="group/sub flex flex-col gap-1">
+              {row(item, isActive(item.href) || childActive)}
+              {/* The pages under the group slide open below it on hover / keyboard focus. */}
+              <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 ease-in-out group-hover/sub:grid-rows-[1fr] group-focus-within/sub:grid-rows-[1fr] motion-reduce:transition-none">
+                <div className="flex min-h-0 flex-col gap-1 overflow-hidden">{item.children.map((c) => row(c, isActive(c.href), true))}</div>
+              </div>
+            </div>
           );
         })}
       </nav>
