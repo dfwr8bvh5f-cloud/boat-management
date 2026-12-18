@@ -27,7 +27,6 @@ export const FLEET_WIDE_ROUTES = [
   "/mys/budget/report",
   "/mys/clients",
   "/mys/commissions",
-  "/mys/financial-overview",
   "/mys/debts",
   "/mys/expenses",
   "/mys/income",
