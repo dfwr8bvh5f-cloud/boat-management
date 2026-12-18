@@ -3,9 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getTranslator } from "@/lib/i18n/locale";
 import { budgetColor, getMysExpenseCategoryLabels, MYS_EXPENSE_CATEGORIES } from "@/lib/labels";
-import { ALL_MONTHS, attainment, commissionByMonth, goalMonth, incomeAnnual, incomeByMonth, plannedByMonth, sumAnnual, sumByMonth } from "@/lib/mys-budget";
+import { ALL_MONTHS, commissionByMonth, incomeAnnual, incomeByMonth, plannedByMonth, sumAnnual, sumByMonth } from "@/lib/mys-budget";
 import { formatCurrency, round2 } from "@/lib/money";
-import { todayLocalISO } from "@/lib/date-format";
 import type { MysBudgetIncomeLine, MysBudgetLine, MysExpenseCategory } from "@/lib/types/database";
 
 type ExpenseRow = { category: MysExpenseCategory | null; amount: number; expense_date: string | null; client_price: number | null };
@@ -73,9 +72,6 @@ export async function MysDashboardBudget({ year }: { year: number }) {
   const commissionLines = incomeLines.filter((l) => l.kind === "commission");
   const measuredTarget = incomeByMonth(commissionLines).map((v, i) => round2(v + behalfCommission[i]));
 
-  const now = todayLocalISO();
-  const gm = goalMonth(year, Number(now.slice(0, 4)), Number(now.slice(5, 7))) - 1;
-  const monthName = new Date(2027, gm, 1).toLocaleString(locale, { month: "long" });
   const monthShort = ALL_MONTHS.map((m) => new Date(2027, m - 1, 1).toLocaleString(locale, { month: "short" }));
   const sum = (a: number[]) => round2(a.reduce((x, y) => x + y, 0));
 
@@ -118,25 +114,6 @@ export async function MysDashboardBudget({ year }: { year: number }) {
           expenseBudget={hasBudget ? plannedExpenses : null}
           legend={{ income: t("mys_dash_legend_income"), expenses: t("mys_dash_legend_expenses"), budget: t("mys_dash_legend_budget") }}
         />
-        {hasBudget && (
-          <div className="grid gap-3 border-t border-fleet-border pt-3 md:grid-cols-2">
-            <GoalCard
-              title={t("mys_dash_goals_month", { month: monthName })}
-              rows={[
-                { label: t("mys_dash_goal_expenses"), actual: round2(operatingActual[gm]), target: plannedExpenses[gm], kind: "expense", word: t("mys_dash_goal_used") },
-                { label: t("mys_dash_goal_income"), actual: measuredActual[gm], target: measuredTarget[gm], kind: "income", word: t("mys_dash_goal_achieved") },
-              ]}
-            />
-            <GoalCard
-              title={t("mys_dash_goals_year")}
-              rows={[
-                { label: t("mys_dash_goal_expenses"), actual: sum(operatingActual), target: sum(plannedExpenses), kind: "expense", word: t("mys_dash_goal_used") },
-                { label: t("mys_dash_goal_income"), actual: sum(measuredActual), target: sum(measuredTarget), kind: "income", word: t("mys_dash_goal_achieved") },
-              ]}
-            />
-            <p className="text-2xs text-fleet-ink md:col-span-2">{t("mys_dash_goal_income_note")}</p>
-          </div>
-        )}
       </Card>
 
       <div className="grid gap-3 md:grid-cols-2">
@@ -167,39 +144,6 @@ function Card({ title, note, children }: { title: string; note?: string; childre
 
 function Empty({ text }: { text: string }) {
   return <p className="py-6 text-center text-xs text-fleet-ink">{text}</p>;
-}
-
-// Expense rows read "used"; going over budget is coral. Income rows read
-// "achieved"; reaching the target is moss. No target -> no percentage.
-function GoalCard({ title, rows }: { title: string; rows: { label: string; actual: number; target: number; kind: "expense" | "income"; word: string }[] }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="text-xs font-bold text-fleet-ink">{title}</div>
-      {rows.map((r) => {
-        const { pct } = attainment(r.target, r.actual);
-        const bad = pct != null && (r.kind === "expense" ? pct > 100 : false);
-        const good = pct != null && (r.kind === "expense" ? pct <= 100 : pct >= 100);
-        return (
-          <div key={r.label} className="flex flex-col gap-1">
-            <div className="flex items-baseline justify-between gap-2 text-xs">
-              <span className="font-semibold text-fleet-ink">{r.label}</span>
-              <span dir="ltr" className="tabular-nums text-fleet-ink">
-                {formatCurrency(r.actual)} / {formatCurrency(r.target)}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="h-2 flex-1 overflow-hidden rounded-full bg-fleet-border">
-                <div className={`h-full ${bad ? "bg-fleet-coral" : good ? "bg-fleet-moss" : "bg-fleet-brass"}`} style={{ width: `${Math.min(100, pct ?? 0)}%` }} role="presentation" />
-              </div>
-              <span dir="ltr" className={`min-w-[5.5rem] text-end text-xs font-bold tabular-nums ${bad ? "text-fleet-coral-text" : good ? "text-fleet-moss-text" : "text-fleet-navy"}`}>
-                {pct == null ? "—" : `${pct}% ${r.word}`}
-              </span>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
 }
 
 function BarRows({ rows, share }: { rows: { label: string; value: number; marker: number | null }[]; share?: boolean }) {
