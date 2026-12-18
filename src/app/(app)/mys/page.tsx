@@ -9,7 +9,6 @@ import { MysUpcomingBilling } from "@/components/mys-upcoming-billing";
 import { getTranslator } from "@/lib/i18n/locale";
 import { thisMonthYearBounds, todayLocalISO } from "@/lib/date-format";
 import { computeDueManagementFee } from "@/lib/mys-management-fees";
-import { loadOpenMysDebtsTotals } from "@/lib/mys-debts-data";
 
 export default async function MysDashboardPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const profile = await requireProfile();
@@ -24,21 +23,7 @@ export default async function MysDashboardPage({ searchParams }: { searchParams:
 
   const supabase = await createClient();
 
-  const [
-    openDebts,
-    { data: feeTemplates },
-  ] = await Promise.all([
-    // The same total /mys/debts shows (shared rules, see
-    // src/lib/mys-debts.ts) - this KPI used to run its own, simpler copy of
-    // the maths and read far higher than the page it links to.
-    loadOpenMysDebtsTotals(supabase),
-    // Doesn't depend on anything above (only on today's date, computed
-    // locally below) - batched into this same round-trip instead of
-    // running as its own sequential await afterwards.
-    supabase.from("mys_management_fee_templates").select("*").order("created_at"),
-  ]);
-
-  const outstandingDebtsTotal = openDebts.total;
+  const { data: feeTemplates } = await supabase.from("mys_management_fee_templates").select("*").order("created_at");
   // Management-fee billing reminder (see src/lib/mys-management-fees.ts) -
   // evaluated here in "today, in Athens" calendar terms (see
   // todayLocalISO's own comment on why), never the server process's own
@@ -71,7 +56,7 @@ export default async function MysDashboardPage({ searchParams }: { searchParams:
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("mys_dashboard_title")} />
-      <MysDashboardBudget year={chartsYear} debtsTotal={outstandingDebtsTotal} upcomingBilling={
+      <MysDashboardBudget year={chartsYear} upcomingBilling={
           reminderVisible ? (
             <MysManagementFeeReminder dueRows={dueManagementFees} locale={locale} actions={pageActions} />
           ) : (
