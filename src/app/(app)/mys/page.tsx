@@ -6,10 +6,11 @@ import { ReportKpiCard } from "@/components/report-kpi-card";
 import { MysDashboardBudget } from "@/components/mys-dashboard-budget";
 import { MysManagementFeeReminder } from "@/components/mys-management-fee-reminder";
 import { MysRecurringChargesLink } from "@/components/mys-recurring-charges-link";
+import { MysUpcomingBilling } from "@/components/mys-upcoming-billing";
 import { getTranslator } from "@/lib/i18n/locale";
-import { thisMonthYearBounds, todayLocalISO } from "@/lib/date-format";
+import { localDateToISO, thisMonthYearBounds, todayLocalISO } from "@/lib/date-format";
 import { formatCurrency } from "@/lib/money";
-import { computeDueManagementFee } from "@/lib/mys-management-fees";
+import { computeDueManagementFee, nextManagementFee } from "@/lib/mys-management-fees";
 import { loadOpenMysDebtsTotals } from "@/lib/mys-debts-data";
 
 export default async function MysDashboardPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
@@ -97,6 +98,26 @@ export default async function MysDashboardPage({ searchParams }: { searchParams:
   const reminderVisible = dueManagementFees.length > 0;
   const pageActions = <MysRecurringChargesLink locale={locale} />;
 
+  // Active recurring charges whose next charge falls due within the coming
+  // month (already-due ones included), soonest first.
+  const horizon = new Date(todayAthens);
+  horizon.setDate(horizon.getDate() + 31);
+  const upcomingBilling = activeFeeTemplates
+    .map((tpl) => {
+      const next = nextManagementFee(tpl);
+      return {
+        id: tpl.id,
+        boatName: boatNameById.get(tpl.boat_id) ?? "",
+        description: next.description,
+        due: next.dueDate,
+        dueDate: localDateToISO(next.dueDate.getFullYear(), next.dueDate.getMonth(), next.dueDate.getDate()),
+        amount: tpl.amount,
+      };
+    })
+    .filter((r) => r.due <= horizon)
+    .sort((a, b) => a.due.getTime() - b.due.getTime() || a.boatName.localeCompare(b.boatName, "en", { sensitivity: "base" }))
+    .map(({ due: _due, ...r }) => r);
+
   const kpis = (
   // Income next to expenses, then the status (profit / loss) of that same period: month on the first row, year on the second. Expenses read as a negative in red; the status is green for profit, red for a loss.
     <div className="flex flex-col gap-2">
@@ -128,9 +149,7 @@ export default async function MysDashboardPage({ searchParams }: { searchParams:
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("mys_dashboard_title")} actions={<>
-        {!reminderVisible && <div className="flex flex-wrap items-center gap-2">{pageActions}</div>}
-      </>} />
+      <PageHeader title={t("mys_dashboard_title")} />
 
       <MysManagementFeeReminder
         dueRows={dueManagementFees}
@@ -138,7 +157,7 @@ export default async function MysDashboardPage({ searchParams }: { searchParams:
         actions={reminderVisible ? pageActions : undefined}
       />
 
-      <MysDashboardBudget year={chartsYear} kpis={kpis} />
+      <MysDashboardBudget year={chartsYear} kpis={kpis} upcomingBilling={<MysUpcomingBilling rows={upcomingBilling} locale={locale} />} />
     </div>
   );
 }
