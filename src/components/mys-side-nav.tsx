@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { TAB_ICONS, type TabIconName } from "@/components/tab-link";
 
-export type MysSideNavLeaf = { href: string; label: string; icon: TabIconName };
+export type MysSideNavLeaf = { href: string; label: string; icon: TabIconName; exact?: boolean };
 // A group has a main page of its own plus pages that open right under it
 // while the pointer is over the group (in the menu itself, not a separate panel).
 export type MysSideNavItem = MysSideNavLeaf & { children?: readonly MysSideNavLeaf[] };
@@ -56,7 +56,7 @@ export function MysSideNav({ items }: { items: MysSideNavItem[] }) {
               </Link>
             );
           };
-          if (!item.children?.length) return row(item, isActive(item.href));
+          if (!item.children?.length) return row(item, item.exact ? pathname === item.href : isActive(item.href));
           const childActive = item.children.some((c) => isActive(c.href));
           return (
             <div key={item.href} onMouseEnter={() => setOpenHref(item.href)} className="group/sub flex flex-col gap-1">

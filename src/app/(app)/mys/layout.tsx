@@ -21,6 +21,7 @@ export default async function MysLayout({
   // One list drives the vertical menu; the horizontal row below keeps the
   // same tabs for phones.
   const sideItems = [
+    { href: "/mys", label: t("mys_nav_dashboard"), icon: "dashboard", exact: true },
     { href: "/mys/expenses", label: t("mys_nav_expenses"), icon: "expenses" },
     {
       href: "/mys/income",
@@ -55,6 +56,16 @@ export default async function MysLayout({
           sideways (the active tab scrolls itself into view, see TabLink);
           from sm up the tabs share the full width exactly as before. */}
         <nav className="flex w-full snap-x md:hidden overflow-x-auto border-b border-fleet-border print:hidden max-sm:[&>a]:min-w-[4.75rem] max-sm:[&>a]:snap-start sm:overflow-visible">
+          {/* order-first on both directions keeps the dashboard ahead of the
+            bank tab (also order-first in RTL) - equal orders fall back to
+            source order, and this one comes first. */}
+          <TabLink
+            href="/mys"
+            label={t("mys_nav_dashboard")}
+            icon="dashboard"
+            exact
+            className="order-first"
+          />
           <TabLink
             href="/mys/expenses"
             label={t("mys_nav_expenses")}
