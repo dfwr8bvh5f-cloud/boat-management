@@ -125,7 +125,7 @@ export async function MysDashboardBudget({ year, debtsTotal, upcomingBilling }: 
       </Card>
 
       <div className="grid gap-3 md:grid-cols-2">
-        <Card title={t("mys_dash_expense_split")} note={t("mys_dash_expense_split_note")}>
+        <Card title={t("mys_dash_expense_split")}>
           <MysCategorySplit rows={expenseRows} months={monthShort} defaultMonth={defaultMonth} locale={locale} labels={{ year: t("mys_dash_view_year"), month: t("mys_dash_view_month") }} emptyText={t("mys_dash_no_data")} />
         </Card>
         {upcomingBilling}
