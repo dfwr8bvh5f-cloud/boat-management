@@ -906,9 +906,7 @@ export function MysIncomeManager({
                     </div>
                     {i.behalfMargin && (
                       <div className="truncate text-2xs text-fleet-ink">
-                        {t("mys_income_behalf_margin")}: {t("mys_income_behalf_paid")}{" "}
-                        <span dir="ltr">{formatCurrency(i.behalfMargin.cost)}</span> · {t("mys_income_behalf_billed")}{" "}
-                        <span dir="ltr">{formatCurrency(i.behalfMargin.billed)}</span> · {t("mys_income_behalf_profit")}{" "}
+                        {t("mys_income_behalf_profit")}{" "}
                         <span dir="ltr" className="font-bold">{formatCurrency(i.behalfMargin.margin)}</span>
                       </div>
                     )}
