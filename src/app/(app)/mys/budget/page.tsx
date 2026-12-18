@@ -186,14 +186,7 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
         ) : (
           <>
             <MysBudgetIncomeCard year={year} lines={incomeLines.filter((l) => l.kind === "management_fee" || l.kind === "storage")} kinds={["management_fee", "storage"]} title={t("mys_budget_income_card_management")} locale={locale} />
-            <div className="flex flex-col gap-2">
-              {renderCard("boat_payment")}
-              {behalfLines.length > 0 && (
-                <p className="text-2xs text-fleet-ink">
-                  {t("mys_budget_behalf_summary", { cost: formatCurrency(behalf.cost), billing: formatCurrency(behalf.billing), margin: formatCurrency(behalf.margin) })}
-                </p>
-              )}
-            </div>
+            {renderCard("boat_payment")}
             <MysBudgetIncomeCard year={year} lines={incomeLines.filter((l) => l.kind === "commission")} kinds={["commission"]} title={t("mys_budget_income_card_commission")} locale={locale} />
             <MysBudgetIncomeCard year={year} lines={incomeLines.filter((l) => l.kind === "other")} kinds={["other"]} title={t("mys_budget_income_card_other")} locale={locale} />
           </>
