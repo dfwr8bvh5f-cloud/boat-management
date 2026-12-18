@@ -910,7 +910,7 @@ export function MysSupplierCommissionsManager({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <ExportMenu locale={locale} onExcel={exportExcel} onPdf={exportPdf} />
+        <ExportMenu locale={locale} onExcel={exportExcel} onPdf={exportPdf} onPrint={exportPdf} />
       </div>
 
       <div className="rounded-xl border border-fleet-border bg-white p-4 text-sm font-bold text-fleet-navy">

@@ -1,6 +1,7 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { Download, FileSpreadsheet, FileText, Printer } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/custom-select";
 import { translate } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/dictionaries";
@@ -29,6 +30,20 @@ export function ExportMenu({
   const handlers: Record<Action, (() => void | Promise<void>) | undefined> = { excel: onExcel, pdf: onPdf, print: onPrint };
   const options = (["excel", "pdf", "print"] as Action[]).filter((a) => handlers[a]).map((a) => ({ value: a, label: labels[a] }));
   if (options.length === 0) return null;
+
+  // A single action (e.g. a document page that can only be printed) is one
+  // plain button with the same look, not a menu with one entry.
+  if (options.length === 1) {
+    const only = options[0].value as Action;
+    const Icon = { excel: FileSpreadsheet, pdf: FileText, print: Printer }[only];
+    return (
+      <div className="print:hidden">
+        <Button type="button" variant="secondary" size="compact" onClick={() => void handlers[only]?.()}>
+          <Icon size={14} /> {options[0].label}
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="print:hidden">

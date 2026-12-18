@@ -661,7 +661,7 @@ export function MysIncomeManager({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <ExportMenu locale={locale} onExcel={exportExcel} onPdf={exportPdf} />
+        <ExportMenu locale={locale} onExcel={exportExcel} onPdf={exportPdf} onPrint={exportPdf} />
       </div>
 
       {paymentMethodsPresent.length > 1 && (
