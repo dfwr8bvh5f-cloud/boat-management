@@ -171,7 +171,6 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
 
       <section className="mt-2 flex flex-col gap-2.5">
         <div className="text-sm font-bold text-fleet-ink">{t("mys_budget_behalf_title")}</div>
-        <p className="text-xs text-fleet-ink">{t("mys_budget_behalf_hint")}</p>
         {renderCard("boat_payment")}
         {behalfLines.length > 0 && (
           <p className="text-2xs text-fleet-ink">
