@@ -169,22 +169,31 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
         {operatingCategories.map(renderCard)}
       </section>
 
-      <section className="mt-2 flex flex-col gap-2.5">
-        <div className="text-sm font-bold text-fleet-ink">{t("mys_budget_behalf_title")}</div>
-        {renderCard("boat_payment")}
-        {behalfLines.length > 0 && (
-          <p className="text-2xs text-fleet-ink">
-            {t("mys_budget_behalf_summary", { cost: formatCurrency(behalf.cost), billing: formatCurrency(behalf.billing), margin: formatCurrency(behalf.margin) })}
-          </p>
-        )}
-      </section>
+      <div className="mt-2 rounded-xl border border-transparent bg-fleet-navy p-3 text-white sm:p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-sm font-bold">{t("mys_budget_income_expected")} {year}</div>
+          <div dir="ltr" className="text-base font-semibold tabular-nums">{formatCurrency(allIncomeTarget)}</div>
+        </div>
+      </div>
 
-      <section className="mt-2 flex flex-col gap-2.5">
+      <section className="flex flex-col gap-2.5">
         <SectionTitle icon={<TrendingUp size={16} />} title={t("mys_budget_section_income")} />
         {incomeError ? (
           <p role="alert" className="rounded-xl border border-fleet-coral/40 bg-white p-3 text-xs text-fleet-coral-text">{t("mys_budget_income_unavailable")}</p>
         ) : (
-          <MysBudgetIncomeCard year={year} lines={incomeLines} locale={locale} />
+          <>
+            <MysBudgetIncomeCard year={year} lines={incomeLines.filter((l) => l.kind === "management_fee" || l.kind === "storage")} kinds={["management_fee", "storage"]} title={t("mys_budget_income_card_management")} locale={locale} />
+            <div className="flex flex-col gap-2">
+              {renderCard("boat_payment")}
+              {behalfLines.length > 0 && (
+                <p className="text-2xs text-fleet-ink">
+                  {t("mys_budget_behalf_summary", { cost: formatCurrency(behalf.cost), billing: formatCurrency(behalf.billing), margin: formatCurrency(behalf.margin) })}
+                </p>
+              )}
+            </div>
+            <MysBudgetIncomeCard year={year} lines={incomeLines.filter((l) => l.kind === "commission")} kinds={["commission"]} title={t("mys_budget_income_card_commission")} locale={locale} />
+            <MysBudgetIncomeCard year={year} lines={incomeLines.filter((l) => l.kind === "other")} kinds={["other"]} title={t("mys_budget_income_card_other")} locale={locale} />
+          </>
         )}
       </section>
 
