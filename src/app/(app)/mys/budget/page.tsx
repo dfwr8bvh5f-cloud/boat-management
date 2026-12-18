@@ -158,25 +158,29 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
 
       <div className="rounded-xl border border-transparent bg-fleet-navy p-3 text-white sm:p-4">
         <div className={BUDGET_ROW_GRID}>
-          <div className="col-span-4 text-sm font-bold sm:col-span-1">{t("mys_budget_operating")} {year}</div>
+          <div className="col-span-4 flex items-center gap-2 text-sm font-bold sm:col-span-1">
+            <ReceiptEuro size={16} />
+            {t("mys_budget_operating")}
+          </div>
           <BudgetFigures budgeted={operatingBudget} spent={round2(operatingSpent)} locale={locale} tone="dark" labels="always" />
         </div>
       </div>
 
       <section className="flex flex-col gap-2.5">
-        <SectionTitle icon={<ReceiptEuro size={16} />} title={t("mys_budget_section_expenses")} />
         {operatingCategories.map(renderCard)}
       </section>
 
       <div className="mt-2 rounded-xl border border-transparent bg-fleet-navy p-3 text-white sm:p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="text-sm font-bold">{t("mys_budget_income_expected")} {year}</div>
-          <div dir="ltr" className="text-base font-semibold tabular-nums">{formatCurrency(allIncomeTarget)}</div>
+        <div className={BUDGET_ROW_GRID}>
+          <div className="col-span-4 flex items-center gap-2 text-sm font-bold sm:col-span-1">
+            <TrendingUp size={16} />
+            {t("mys_budget_income_expected")}
+          </div>
+          <BudgetFigures budgeted={allIncomeTarget} spent={allIncomeActual} locale={locale} tone="dark" labels="always" variant="income" />
         </div>
       </div>
 
       <section className="flex flex-col gap-2.5">
-        <SectionTitle icon={<TrendingUp size={16} />} title={t("mys_budget_section_income")} />
         {incomeError ? (
           <p role="alert" className="rounded-xl border border-fleet-coral/40 bg-white p-3 text-xs text-fleet-coral-text">{t("mys_budget_income_unavailable")}</p>
         ) : (

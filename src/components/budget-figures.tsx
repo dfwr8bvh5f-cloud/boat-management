@@ -28,12 +28,16 @@ export function BudgetFigures({
   locale,
   tone = "light",
   labels = "narrow",
+  variant = "expense",
 }: {
   budgeted: number;
   spent: number;
   locale: Locale;
   tone?: Tone;
   labels?: "narrow" | "always";
+  // "income": going past the target is good news, not an overrun - same
+  // columns, but no coral and a calm bar instead of the spend colour scale.
+  variant?: "expense" | "income";
 }) {
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
   const status = getBudgetStatus(budgeted, spent);
@@ -58,18 +62,23 @@ export function BudgetFigures({
       </>
     );
   };
+  const income = variant === "income";
   let diff: React.ReactNode;
   if (status.kind === "under") {
-    diff = <span className={okCls}>{diffPhrase("budget_diff_remaining", status.diff)}</span>;
+    diff = <span className={income ? mutedCls : okCls}>{diffPhrase("budget_diff_remaining", status.diff)}</span>;
   } else if (status.kind === "over") {
-    diff = <span className={overCls}>{diffPhrase("budget_diff_over", status.diff)}</span>;
+    diff = income ? (
+      <span className={okCls}>{diffPhrase("budget_diff_income_over", status.diff)}</span>
+    ) : (
+      <span className={overCls}>{diffPhrase("budget_diff_over", status.diff)}</span>
+    );
   } else if (status.kind === "on") {
     diff = <span className={mutedCls}>{t("budget_on_budget")}</span>;
   } else {
     diff = <span className={mutedCls}>—</span>;
   }
 
-  const over = status.kind === "over";
+  const over = status.kind === "over" && !income;
   const barColor = budgetColor(status.rawPct);
 
   return (
@@ -109,10 +118,10 @@ export function BudgetFigures({
             </span>
             <div className={`h-1.5 w-full overflow-hidden rounded-full sm:flex-1 ${dark ? "bg-white/20" : "bg-fleet-border"}`}>
               <div
-                className="h-full"
+                className={`h-full ${income ? (status.pct >= 100 ? "bg-fleet-moss" : dark ? "bg-white/60" : "bg-fleet-ink/50") : ""}`}
                 style={{
                   width: `${Math.min(100, status.pct)}%`,
-                  backgroundColor: barColor,
+                  backgroundColor: income ? undefined : barColor,
                   WebkitPrintColorAdjust: "exact",
                   printColorAdjust: "exact",
                 }}
