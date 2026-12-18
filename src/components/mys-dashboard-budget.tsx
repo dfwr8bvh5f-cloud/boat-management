@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getTranslator } from "@/lib/i18n/locale";
-import { getMysExpenseCategoryLabels, MYS_EXPENSE_CATEGORIES } from "@/lib/labels";
+import { budgetColor, getMysExpenseCategoryLabels, MYS_EXPENSE_CATEGORIES } from "@/lib/labels";
 import { ALL_MONTHS, attainment, commissionByMonth, goalMonth, incomeAnnual, incomeByMonth, plannedByMonth, sumAnnual, sumByMonth } from "@/lib/mys-budget";
 import { formatCurrency, round2 } from "@/lib/money";
 import { todayLocalISO } from "@/lib/date-format";
@@ -207,22 +207,31 @@ function BarRows({ rows, share }: { rows: { label: string; value: number; marker
   const total = rows.reduce((s, r) => s + r.value, 0);
   return (
     <div className="flex flex-col gap-2.5">
-      {rows.map((r) => (
+      {rows.map((r) => {
+        // With a budget: the bar fills toward the budget and uses the same
+        // colour scale as the budget pages; without one it stays a plain share bar.
+        const budgeted = r.marker != null && r.marker > 0;
+        const used = budgeted ? Math.round((r.value / (r.marker as number)) * 100) : 0;
+        return (
         <div key={r.label} className="flex flex-col gap-1">
           <div className="flex items-baseline justify-between gap-2 text-xs">
             <span className="min-w-0 truncate font-semibold text-fleet-ink">{r.label}</span>
             <span dir="ltr" className="shrink-0 tabular-nums text-fleet-ink">
               {formatCurrency(r.value)}
               {r.marker != null && r.marker > 0 ? ` / ${formatCurrency(r.marker)}` : ""}
-              {share && total > 0 ? ` · ${Math.round((r.value / total) * 100)}%` : ""}
+              {budgeted ? ` · ${used}%` : share && total > 0 ? ` · ${Math.round((r.value / total) * 100)}%` : ""}
             </span>
           </div>
           <div dir="ltr" className="relative h-2 rounded-full bg-fleet-paper">
-            <div className="h-full rounded-full bg-fleet-navy" style={{ width: `${(r.value / max) * 100}%` }} />
-            {r.marker != null && r.marker > 0 && <div className="absolute top-[-3px] h-[14px] w-0.5 bg-fleet-brass" style={{ left: `calc(${(r.marker / max) * 100}% - 1px)` }} />}
+            {budgeted ? (
+              <div className="h-full rounded-full" style={{ width: `${Math.min(100, used)}%`, backgroundColor: budgetColor(used) }} />
+            ) : (
+              <div className="h-full rounded-full bg-fleet-navy" style={{ width: `${(r.value / max) * 100}%` }} />
+            )}
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
