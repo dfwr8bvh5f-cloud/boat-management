@@ -7,7 +7,7 @@ import { CloseButton } from "@/components/close-button";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useRefreshTransition } from "@/lib/hooks/use-refresh-transition";
 import { Virtuoso } from "react-virtuoso";
-import { ArrowLeftRight, Archive, ChevronDown, ChevronUp, Clock, Download, FileText, Filter, Info, Layers, ListChecks, Plus, ReceiptEuro, Repeat, Search, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Archive, ChevronDown, ChevronUp, Clock, Download, Filter, Info, Layers, ListChecks, Plus, ReceiptEuro, Repeat, Search, Sparkles, Trash2 } from "lucide-react";
 import {
   createMysExpense,
   createMysExpensePaymentPlan,
@@ -41,6 +41,7 @@ import { useFileDrop } from "@/lib/use-file-drop";
 import { createClient } from "@/lib/supabase/client";
 import { downloadXlsx } from "@/lib/xlsx-export";
 import { downloadPdf } from "@/lib/pdf-export";
+import { ExportMenu } from "@/components/export-menu";
 import { LOCALE_INFO } from "@/lib/i18n/constants";
 import { useZipDownload } from "@/lib/hooks/use-zip-download";
 import { MAX_SCAN_FILE_BYTES } from "@/lib/upload";
@@ -1346,12 +1347,7 @@ export function MysExpensesManager({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" size="compact" onClick={exportExcel}>
-          <Download size={14} /> {t("export_excel")}
-        </Button>
-        <Button variant="secondary" size="compact" onClick={exportPdf}>
-          <FileText size={14} /> {t("export_pdf")}
-        </Button>
+        <ExportMenu locale={locale} onExcel={exportExcel} onPdf={exportPdf} />
       </div>
 
       <div>

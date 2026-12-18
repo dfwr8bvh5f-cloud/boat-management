@@ -4,7 +4,7 @@ import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { useDeferredValue, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
-import { Camera, Download, FileText, Filter, Info, Pencil, Printer, ReceiptEuro, Search, ShieldCheck, Trash2 } from "lucide-react";
+import { Camera, Filter, Info, Pencil, ReceiptEuro, Search, ShieldCheck, Trash2 } from "lucide-react";
 import {
   createIssue,
   updateIssue,
@@ -43,7 +43,8 @@ import {
   getOpStatusLabels,
 } from "@/lib/labels";
 import { useFileDrop } from "@/lib/use-file-drop";
-import { downloadCsv } from "@/lib/csv-export";
+import { downloadXlsx } from "@/lib/xlsx-export";
+import { ExportMenu } from "@/components/export-menu";
 import { downloadPdf } from "@/lib/pdf-export";
 import { LOCALE_INFO } from "@/lib/i18n/constants";
 import { translate } from "@/lib/i18n/translate";
@@ -823,7 +824,7 @@ export function IssuesManager({
       issue.location ?? "",
       opStatusLabels[issue.op_status],
     ]);
-  const exportCsv = () => downloadCsv("issues.csv", exportHeader, exportRows());
+  const exportCsv = () => downloadXlsx("issues.xlsx", exportHeader, exportRows());
   const exportPdf = () => downloadPdf(t("issues_title"), exportHeader, exportRows(), LOCALE_INFO[locale].dir);
 
   const renderIssueRow = (issue: IssueWithUrls) => {
@@ -1005,15 +1006,7 @@ export function IssuesManager({
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" size="compact" onClick={exportCsv}>
-              <Download size={14} /> {t("export_excel")}
-            </Button>
-            <Button type="button" variant="secondary" size="compact" onClick={exportPdf}>
-              <FileText size={14} /> {t("export_pdf")}
-            </Button>
-            <Button type="button" variant="secondary" size="compact" onClick={() => window.print()}>
-              <Printer size={14} /> {t("export_print")}
-            </Button>
+            <ExportMenu locale={locale} onExcel={exportCsv} onPdf={exportPdf} onPrint={() => window.print()} />
           </div>
 
           <label className="flex items-center gap-1.5 text-xs text-fleet-ink">
