@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download, FileText, Pencil, Printer, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
 import { updateIncome, deleteIncome, approveIncome } from "@/lib/actions/incomes";
 import { ApprovalIndicator } from "@/components/approval-indicator";
@@ -11,7 +11,8 @@ import { DateInput } from "@/components/date-input";
 import { Button } from "@/components/ui/button";
 import { formatDateDisplay } from "@/lib/date-format";
 import { OPENING_BALANCE_MARKER, MYBA_CONTRACT_NAME_PREFIX, MYBA_DEPOSIT_SOURCE_PREFIX } from "@/lib/balances";
-import { downloadCsv } from "@/lib/csv-export";
+import { downloadXlsx } from "@/lib/xlsx-export";
+import { ExportMenu } from "@/components/export-menu";
 import { downloadPdf } from "@/lib/pdf-export";
 import { LOCALE_INFO } from "@/lib/i18n/constants";
 import { formatCurrency } from "@/lib/money";
@@ -53,22 +54,14 @@ export function IncomesList({
   const incomeHeader = [t("date"), t("income_source"), t("amount"), t("status_column")];
   const incomeRows = () =>
     incomes.map((i) => [i.income_date, sourceLabel(i), String(i.amount), t(i.status === "approved" ? "approved" : "pending")]);
-  const exportCsv = () => downloadCsv("bank.csv", incomeHeader, incomeRows());
+  const exportCsv = () => downloadXlsx("bank.xlsx", incomeHeader, incomeRows());
   const exportPdf = () => downloadPdf(t("sub_bank"), incomeHeader, incomeRows(), LOCALE_INFO[locale].dir);
 
   return (
     <>
     <div className="flex flex-col gap-2 print:hidden">
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" size="compact" onClick={exportCsv}>
-          <Download size={14} /> {t("export_excel")}
-        </Button>
-        <Button variant="secondary" size="compact" onClick={exportPdf}>
-          <FileText size={14} /> {t("export_pdf")}
-        </Button>
-        <Button variant="secondary" size="compact" onClick={() => window.print()}>
-          <Printer size={14} /> {t("export_print")}
-        </Button>
+        <ExportMenu locale={locale} onExcel={exportCsv} onPdf={exportPdf} onPrint={() => window.print()} />
       </div>
       {visibleIncomes.map((i) =>
         editingId === i.id ? (

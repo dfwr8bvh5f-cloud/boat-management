@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download, FileText, Pencil, Printer, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
 import { updateCashTransaction, deleteCashTransaction, approveCashTransaction } from "@/lib/actions/cash";
 import { ApprovalIndicator } from "@/components/approval-indicator";
@@ -14,7 +14,8 @@ import { formatDateDisplay } from "@/lib/date-format";
 import { isCashInflow } from "@/lib/labels";
 import { OPENING_BALANCE_MARKER } from "@/lib/balances";
 import { formatCurrency } from "@/lib/money";
-import { downloadCsv } from "@/lib/csv-export";
+import { downloadXlsx } from "@/lib/xlsx-export";
+import { ExportMenu } from "@/components/export-menu";
 import { downloadPdf } from "@/lib/pdf-export";
 import { LOCALE_INFO } from "@/lib/i18n/constants";
 import { translate } from "@/lib/i18n/translate";
@@ -58,7 +59,7 @@ export function CashTransactionsList({
       `${isCashInflow(c.type) ? "" : "-"}${c.amount}`,
       t(c.status === "approved" ? "approved" : "pending"),
     ]);
-  const exportCsv = () => downloadCsv("cash.csv", cashHeader, cashRows());
+  const exportCsv = () => downloadXlsx("cash.xlsx", cashHeader, cashRows());
   const exportPdf = () => downloadPdf(t("sub_cash"), cashHeader, cashRows(), LOCALE_INFO[locale].dir);
 
   const total = cashTx.reduce((s, c) => s + c.amount, 0);
@@ -68,15 +69,7 @@ export function CashTransactionsList({
     <div className="flex flex-col gap-4 print:hidden">
       <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("sub_cash")}</h1>
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" size="compact" onClick={exportCsv}>
-          <Download size={14} /> {t("export_excel")}
-        </Button>
-        <Button variant="secondary" size="compact" onClick={exportPdf}>
-          <FileText size={14} /> {t("export_pdf")}
-        </Button>
-        <Button variant="secondary" size="compact" onClick={() => window.print()}>
-          <Printer size={14} /> {t("export_print")}
-        </Button>
+        <ExportMenu locale={locale} onExcel={exportCsv} onPdf={exportPdf} onPrint={() => window.print()} />
       </div>
 
       <div className="rounded-xl border border-fleet-border bg-white p-4 text-sm font-bold text-fleet-navy">

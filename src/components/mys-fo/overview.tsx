@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FileDown, FileSpreadsheet, Printer, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
+import { ExportMenu } from "@/components/export-menu";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
 import type { Locale } from "@/lib/i18n/dictionaries";
@@ -101,15 +102,7 @@ function Inner({ data, mode, setMode }: { data: FoData; mode: ReportMode; setMod
         title={t("report_title")}
         actions={
           <div className="flex flex-wrap items-center gap-2 print:hidden">
-            <Button variant="secondary" size="compact" onClick={() => printAs(`${fileBase}.pdf`)}>
-              <FileDown /> {t("export_pdf")}
-            </Button>
-            <Button variant="secondary" size="compact" onClick={runExport} loading={exporting}>
-              <FileSpreadsheet /> {t("export_excel")}
-            </Button>
-            <Button variant="secondary" size="compact" onClick={() => window.print()}>
-              <Printer /> {t("export_print")}
-            </Button>
+            <ExportMenu locale={locale} onExcel={() => (exporting ? undefined : runExport())} onPdf={() => printAs(`${fileBase}.pdf`)} onPrint={() => window.print()} />
           </div>
         }
       />

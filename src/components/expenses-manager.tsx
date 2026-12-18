@@ -9,7 +9,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRefreshTransition } from "@/lib/hooks/use-refresh-transition";
 import { Virtuoso } from "react-virtuoso";
-import { AlertTriangle, Archive, ArrowLeftRight, Camera, Check, CheckCircle2, ChevronDown, ChevronUp, Clock, Download, FileText, Filter, Info, Layers, ListChecks, Lock, Paperclip, Pencil, Plus, Printer, ReceiptEuro, Repeat, RotateCcw, Scale, Search, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
+import { AlertTriangle, Archive, ArrowLeftRight, Camera, Check, CheckCircle2, ChevronDown, ChevronUp, Clock, Download, Filter, Info, Layers, ListChecks, Lock, Paperclip, Pencil, Plus, Printer, ReceiptEuro, Repeat, RotateCcw, Scale, Search, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import {
   createExpense,
   createExpenseUploadUrl,
@@ -70,6 +70,7 @@ import { useFileDrop } from "@/lib/use-file-drop";
 import { createClient } from "@/lib/supabase/client";
 import { downloadXlsx } from "@/lib/xlsx-export";
 import { downloadPdf } from "@/lib/pdf-export";
+import { ExportMenu } from "@/components/export-menu";
 import { LOCALE_INFO } from "@/lib/i18n/constants";
 import { useZipDownload } from "@/lib/hooks/use-zip-download";
 import { translate } from "@/lib/i18n/translate";
@@ -2139,15 +2140,7 @@ export function ExpensesManager({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" size="compact" onClick={exportCsv}>
-          <Download size={14} /> {t("export_excel")}
-        </Button>
-        <Button variant="secondary" size="compact" onClick={exportPdf}>
-          <FileText size={14} /> {t("export_pdf")}
-        </Button>
-        <Button variant="secondary" size="compact" onClick={() => setPrintScope("all")}>
-          <Printer size={14} /> {t("export_print")}
-        </Button>
+        <ExportMenu locale={locale} onExcel={exportCsv} onPdf={exportPdf} onPrint={() => setPrintScope("all")} />
         {archivedExpenses.length > 0 && (
           <Chip active={archivedOpen} onClick={() => setArchivedOpen((s) => !s)}>
             <Archive size={14} /> {t("expense_archived_title", { count: archivedExpenses.length })}

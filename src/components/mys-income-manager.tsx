@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
-import { Download, FileText, Link2Off, Pencil, Plus, ReceiptEuro, Search, Trash2, Upload, X } from "lucide-react";
+import { FileText, Link2Off, Pencil, Plus, ReceiptEuro, Search, Trash2, Upload, X } from "lucide-react";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
 import {
   createMysIncome,
@@ -34,6 +34,7 @@ import { MAX_UPLOAD_FILE_BYTES } from "@/lib/upload";
 import { formatDateDisplay, todayLocalISO } from "@/lib/date-format";
 import { downloadXlsx } from "@/lib/xlsx-export";
 import { downloadPdf } from "@/lib/pdf-export";
+import { ExportMenu } from "@/components/export-menu";
 import { LOCALE_INFO } from "@/lib/i18n/constants";
 import { formatCurrency, round2 } from "@/lib/money";
 import { PAYMENT_METHODS, getPaymentLabels } from "@/lib/labels";
@@ -660,12 +661,7 @@ export function MysIncomeManager({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" size="compact" onClick={exportExcel}>
-          <Download size={14} /> {t("export_excel")}
-        </Button>
-        <Button variant="secondary" size="compact" onClick={exportPdf}>
-          <FileText size={14} /> {t("export_pdf")}
-        </Button>
+        <ExportMenu locale={locale} onExcel={exportExcel} onPdf={exportPdf} />
       </div>
 
       {paymentMethodsPresent.length > 1 && (
