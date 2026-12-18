@@ -92,7 +92,7 @@ export function MysCategorySplit({
                   {budgeted ? (
                     <div className="h-full rounded-full" style={{ width: `${Math.min(100, used)}%`, backgroundColor: budgetColor(used) }} />
                   ) : (
-                    <div className="h-full rounded-full bg-fleet-navy" style={{ width: `${(r.value / max) * 100}%` }} />
+                    <div className="h-full rounded-full bg-fleet-ink/35" style={{ width: `${(r.value / max) * 100}%` }} />
                   )}
                 </div>
               </div>
