@@ -111,7 +111,7 @@ export async function MysDashboardBudget({ year, debtsTotal, upcomingBilling }: 
         </div>
       </div>
 
-      <Card title={t("mys_dash_monthly_chart")} note={t("mys_dash_monthly_note")}>
+      <Card title={t("mys_dash_monthly_chart")}>
         <MonthlyChart
           months={monthShort}
           income={recordedIncome}
