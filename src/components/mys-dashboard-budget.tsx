@@ -22,7 +22,7 @@ const MIN_YEAR = 2026;
 // /mys/budget: behalf payments are pass-through and stay out of operating
 // expenses, and only deterministically measurable income (paid supplier
 // commissions + priced behalf-payment profit) is compared to a target.
-export async function MysDashboardBudget({ year, upcomingBilling }: { year: number; upcomingBilling?: React.ReactNode }) {
+export async function MysDashboardBudget({ year, debtsTotal, upcomingBilling }: { year: number; debtsTotal: number; upcomingBilling?: React.ReactNode }) {
   const { t, locale } = await getTranslator();
   const categoryLabels = getMysExpenseCategoryLabels(locale);
   const supabase = await createClient();
@@ -104,7 +104,10 @@ export async function MysDashboardBudget({ year, upcomingBilling }: { year: numb
               <ChevronRight size={16} className="rtl:rotate-180" />
             </Link>
           </nav>
-          <Link href={`/mys/budget?year=${year}`} className="font-semibold text-fleet-navy underline underline-offset-2">{t("mys_dash_to_budget")}</Link>
+          <Link href="/mys/debts" className="flex items-baseline gap-2 hover:opacity-80">
+            <span className="text-2xs font-medium uppercase tracking-wide text-fleet-ink">{t("mys_outstanding_debts")}</span>
+            <span dir="ltr" className="whitespace-nowrap text-base font-semibold tabular-nums text-fleet-coral-text">{formatCurrency(debtsTotal)}</span>
+          </Link>
         </div>
       </div>
 

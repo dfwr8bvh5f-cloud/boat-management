@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { loadOpenMysDebtsTotals } from "@/lib/mys-debts-data";
 import { MysDashboardBudget } from "@/components/mys-dashboard-budget";
 import { MysManagementFeeReminder } from "@/components/mys-management-fee-reminder";
 import { MysRecurringChargesLink } from "@/components/mys-recurring-charges-link";
@@ -23,7 +24,11 @@ export default async function MysDashboardPage({ searchParams }: { searchParams:
 
   const supabase = await createClient();
 
-  const { data: feeTemplates } = await supabase.from("mys_management_fee_templates").select("*").order("created_at");
+  const [openDebts, { data: feeTemplates }] = await Promise.all([
+    // The same total /mys/debts shows (shared rules, see src/lib/mys-debts.ts).
+    loadOpenMysDebtsTotals(supabase),
+    supabase.from("mys_management_fee_templates").select("*").order("created_at"),
+  ]);
   // Management-fee billing reminder (see src/lib/mys-management-fees.ts) -
   // evaluated here in "today, in Athens" calendar terms (see
   // todayLocalISO's own comment on why), never the server process's own
@@ -56,7 +61,7 @@ export default async function MysDashboardPage({ searchParams }: { searchParams:
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("mys_dashboard_title")} />
-      <MysDashboardBudget year={chartsYear} upcomingBilling={
+      <MysDashboardBudget year={chartsYear} debtsTotal={openDebts.total} upcomingBilling={
           reminderVisible ? (
             <MysManagementFeeReminder dueRows={dueManagementFees} locale={locale} actions={pageActions} />
           ) : (
