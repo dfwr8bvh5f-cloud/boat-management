@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CustomSelect } from "@/components/custom-select";
+import { INPUT_CLASS_INLINE } from "@/lib/ui-classes";
 import { budgetColor } from "@/lib/labels";
 import { formatCurrency } from "@/lib/money";
 import type { Locale } from "@/lib/i18n/dictionaries";
@@ -62,14 +63,16 @@ export function MysCategorySplit({
         {tab("year", labels.year)}
         {tab("month", labels.month)}
         {view === "month" && (
-          <CustomSelect
-            ordered
-            locale={locale}
-            value={String(month)}
-            onChange={(v) => setMonth(Number(v))}
-            options={months.map((m, i) => ({ value: String(i), label: m }))}
-            className="w-24"
-          />
+          <div className="w-28">
+            <CustomSelect
+              ordered
+              locale={locale}
+              value={String(month)}
+              onChange={(v) => setMonth(Number(v))}
+              options={months.map((m, i) => ({ value: String(i), label: m }))}
+              className={`${INPUT_CLASS_INLINE}`}
+            />
+          </div>
         )}
       </div>
       {shown.length === 0 ? (

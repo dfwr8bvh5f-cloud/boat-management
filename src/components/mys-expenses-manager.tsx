@@ -1337,13 +1337,13 @@ export function MysExpensesManager({
                   value={fromDate}
                   onChange={setFromDate}
                   locale={locale}
-                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-fleet-border bg-white px-2.5 py-1.5 text-start text-xs outline-none focus:border-fleet-teal"
+                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-fleet-border bg-white px-2.5 py-1.5 text-start text-sm outline-none focus:border-fleet-teal"
                 />
                 <DateInput
                   value={toDate}
                   onChange={setToDate}
                   locale={locale}
-                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-fleet-border bg-white px-2.5 py-1.5 text-start text-xs outline-none focus:border-fleet-teal"
+                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-fleet-border bg-white px-2.5 py-1.5 text-start text-sm outline-none focus:border-fleet-teal"
                 />
               </div>
             </div>

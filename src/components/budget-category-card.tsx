@@ -229,7 +229,7 @@ export function BudgetCategoryCard({
                 defaultValue={flatAmount || ""}
                 placeholder="0"
                 onWheel={(e) => e.currentTarget.blur()}
-                className="w-24 rounded-md border border-fleet-border px-1.5 py-1 text-center text-xs"
+                className="w-24 rounded-md border border-fleet-border px-1.5 py-1 text-center text-sm"
               />
               <Button type="submit" variant="text" size="compact" className="px-0 py-0" disabled={savingBudget || savedBudget}>
                 {savingBudget ? (

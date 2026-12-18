@@ -716,15 +716,16 @@ export function MysIncomeManager({
             {payerNames.length > 0 && (
               <div>
                 <div className="mb-1.5 text-2xs font-bold text-fleet-ink">{t("mys_client_name_label")}</div>
-                <CustomSelect
-                  locale={locale}
-                  searchable
-                  value={clientFilter}
-                  onChange={setClientFilter}
-                  placeholder={t("mys_client_name_label")}
-                  options={payerNames.map((n) => ({ value: n, label: n }))}
-                  className="w-full sm:w-64"
-                />
+                <div className="w-full sm:w-64">
+                  <CustomSelect
+                    locale={locale}
+                    searchable
+                    value={clientFilter}
+                    onChange={setClientFilter}
+                    placeholder={t("mys_client_name_label")}
+                    options={payerNames.map((n) => ({ value: n, label: n }))}
+                  />
+                </div>
               </div>
             )}
             {activeFilterCount > 0 && (
