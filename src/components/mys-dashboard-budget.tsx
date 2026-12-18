@@ -71,8 +71,10 @@ export async function MysDashboardBudget({ year, debtsTotal, upcomingBilling }: 
   // Plan, by calendar month.
   const plannedExpenses = plannedByMonth(operatingLines);
   const behalfCommission = commissionByMonth(behalfLines);
-  const commissionLines = incomeLines.filter((l) => l.kind === "commission");
-  const measuredTarget = incomeByMonth(commissionLines).map((v, i) => round2(v + behalfCommission[i]));
+  // Income target = the whole income budget (management fee, storage, commission,
+  // other) plus the planned profit on behalf payments - the same scope as the
+  // recorded-income bars it is compared with.
+  const incomeTarget = incomeByMonth(incomeLines).map((v, i) => round2(v + behalfCommission[i]));
 
   const monthShort = ALL_MONTHS.map((m) => new Date(2027, m - 1, 1).toLocaleString(locale, { month: "short" }));
   const sum = (a: number[]) => round2(a.reduce((x, y) => x + y, 0));
@@ -116,7 +118,7 @@ export async function MysDashboardBudget({ year, debtsTotal, upcomingBilling }: 
           months={monthShort}
           income={recordedIncome}
           expenses={recordedExpenses.map(round2)}
-          incomeTarget={hasBudget ? measuredTarget : null}
+          incomeTarget={hasBudget ? incomeTarget : null}
           expenseBudget={hasBudget ? plannedExpenses : null}
           legend={{ income: t("mys_dash_legend_income"), expenses: t("mys_dash_legend_expenses"), budget: t("mys_dash_legend_budget") }}
         />
