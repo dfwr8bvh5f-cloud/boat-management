@@ -192,6 +192,7 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
               )}
             </div>
             <MysBudgetIncomeCard year={year} lines={incomeLines.filter((l) => l.kind === "commission")} kinds={["commission"]} title={t("mys_budget_income_card_commission")} locale={locale} />
+            <MysBudgetIncomeCard year={year} lines={incomeLines.filter((l) => l.kind === "casual_client")} kinds={["casual_client"]} title={t("mys_budget_income_card_casual")} locale={locale} />
             <MysBudgetIncomeCard year={year} lines={incomeLines.filter((l) => l.kind === "other")} kinds={["other"]} title={t("mys_budget_income_card_other")} locale={locale} />
           </>
         )}

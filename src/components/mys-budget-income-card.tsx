@@ -11,7 +11,7 @@ import type { Locale } from "@/lib/i18n/dictionaries";
 import type { MysBudgetIncomeKind, MysBudgetIncomeLine } from "@/lib/types/database";
 
 const INPUT = "rounded-md border border-fleet-border bg-white px-2 py-1.5 text-xs";
-const KINDS: MysBudgetIncomeKind[] = ["management_fee", "storage", "commission", "other"];
+const KINDS: MysBudgetIncomeKind[] = ["management_fee", "storage", "commission", "other", "casual_client"];
 
 function monthNames(locale: Locale): string[] {
   return ALL_MONTHS.map((m) => new Date(2027, m - 1, 1).toLocaleString(locale, { month: "short" }));
