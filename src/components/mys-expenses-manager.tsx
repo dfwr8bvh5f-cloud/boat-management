@@ -49,7 +49,6 @@ import {
   getMysExpenseCategoryLabels,
   getMysSubcategoryLabels,
   MYS_EXPENSE_CATEGORIES,
-  MYS_MARKUP_PRESET_PERCENTAGES,
   MYS_SUBCATEGORIES_BY_CATEGORY,
   getPaymentLabels,
   PAYMENT_METHODS,
@@ -206,7 +205,6 @@ export function MysExpensesManager({
   const [amountValue, setAmountValue] = useState("");
   const [clientNameValue, setClientNameValue] = useState("");
   const [markupPercentValue, setMarkupPercentValue] = useState("");
-  const [markupCustomMode, setMarkupCustomMode] = useState(false);
   // Alternative to picking a markup% directly: type the final charge price
   // and let the percentage derive itself from it, live, as a pure computed
   // value (never written into markupPercentValue until she actually
@@ -541,7 +539,6 @@ export function MysExpensesManager({
     setSubcategoryValue("");
     setClientNameValue("");
     setMarkupPercentValue("");
-    setMarkupCustomMode(false);
     setPricingMode("percent");
     setPriceValue("");
   };
@@ -577,7 +574,6 @@ export function MysExpensesManager({
     setClientNameValue(e.client_name ?? "");
     const markupStr = e.markup_percent != null ? String(e.markup_percent) : "";
     setMarkupPercentValue(markupStr);
-    setMarkupCustomMode(markupStr !== "" && !MYS_MARKUP_PRESET_PERCENTAGES.some((p) => String(p) === markupStr));
     setPricingMode("percent");
     setPriceValue("");
     setReceiptFiles([]);
@@ -999,9 +995,6 @@ export function MysExpensesManager({
                     type="button"
                     onClick={() => {
                       setMarkupPercentValue(effectiveMarkupPercent);
-                      setMarkupCustomMode(
-                        effectiveMarkupPercent !== "" && !MYS_MARKUP_PRESET_PERCENTAGES.some((p) => String(p) === effectiveMarkupPercent)
-                      );
                       setPricingMode("percent");
                     }}
                     className={`flex-1 rounded-full px-2 py-1 ${pricingMode === "percent" ? "bg-white text-fleet-navy shadow-sm" : "text-fleet-ink"}`}
@@ -1036,35 +1029,21 @@ export function MysExpensesManager({
                   <>
                 {pricingMode === "percent" ? (
                   <>
-                    <CustomSelect ordered
-                      value={markupCustomMode ? "custom" : markupPercentValue}
-                      onChange={(v) => {
-                        if (v === "custom") {
-                          setMarkupCustomMode(true);
-                        } else {
-                          setMarkupCustomMode(false);
-                          setMarkupPercentValue(v);
-                        }
-                      }}
-                      options={[
-                        { value: "", label: t("not_set_yet") },
-                        ...MYS_MARKUP_PRESET_PERCENTAGES.map((p) => ({ value: String(p), label: `${p}%` })),
-                        { value: "custom", label: t("mys_markup_custom_option") },
-                      ]}
-                      placeholder={t("not_set_yet")}
-                      className={inputClass}
-                    />
-                    {markupCustomMode && (
+                    <div className="relative">
                       <input
                         type="number"
                         step="0.1"
+                        min="0"
+                        inputMode="decimal"
                         value={markupPercentValue}
                         onChange={(e) => setMarkupPercentValue(e.target.value)}
                         onWheel={(e) => e.currentTarget.blur()}
-                        placeholder={t("mys_markup_custom_placeholder")}
-                        className={inputClass}
+                        placeholder="%"
+                        dir="ltr"
+                        className={`${inputClass} pe-8`}
                       />
-                    )}
+                      <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs text-fleet-ink">%</span>
+                    </div>
                     {!isPaymentPlan && previewClientPrice != null && (
                       <div className="text-xs font-bold text-fleet-navy">
                         {t("mys_client_price_label")}: {formatCurrency(previewClientPrice)}
@@ -1203,9 +1182,6 @@ export function MysExpensesManager({
                     // A fixed charge price can't be split across installments:
                     // each payment is billed at the markup percent instead.
                     setMarkupPercentValue(effectiveMarkupPercent);
-                    setMarkupCustomMode(
-                      effectiveMarkupPercent !== "" && !MYS_MARKUP_PRESET_PERCENTAGES.some((p) => String(p) === effectiveMarkupPercent)
-                    );
                     setPricingMode("percent");
                   }
                   setIsPaymentPlan(e.target.checked);
