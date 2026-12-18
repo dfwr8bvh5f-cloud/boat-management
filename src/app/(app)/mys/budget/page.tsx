@@ -17,6 +17,7 @@ import { getTranslator } from "@/lib/i18n/locale";
 import type { MysBudgetIncomeLine, MysBudgetLine, MysExpenseCategory } from "@/lib/types/database";
 
 type PaidCommissionRow = { commission_amount: number; paid_date: string | null };
+type RecordedIncomeRow = { amount: number };
 type ActualRow = { category: MysExpenseCategory | null; amount: number; expense_date: string | null; client_price: number | null };
 
 // MYS company budget for one year: planned lines by MYS expense category vs
@@ -36,7 +37,7 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
   const subcatLabels = getMysSubcategoryLabels(locale);
 
   const supabase = await createClient();
-  const [{ data: lineRows, error: linesError }, { data: incomeRows, error: incomeError }, { data: prevYearRows }, actuals, paidCommissions] = await Promise.all([
+  const [{ data: lineRows, error: linesError }, { data: incomeRows, error: incomeError }, { data: prevYearRows }, actuals, paidCommissions, recordedIncome] = await Promise.all([
     supabase.from("mys_budget_lines").select("*").eq("year", year).order("created_at"),
     supabase.from("mys_budget_income_lines").select("*").eq("year", year).order("created_at"),
     supabase.from("mys_budget_lines").select("id").eq("year", year - 1).limit(1),
@@ -57,6 +58,10 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
         .gte("paid_date", `${year}-01-01`)
         .lte("paid_date", `${year}-12-31`)
         .range(from, to)
+    ),
+    // Everything recorded as income in the year - the actual side of the all-income target.
+    fetchAllRows<RecordedIncomeRow>((from, to) =>
+      supabase.from("mys_income").select("amount").gte("income_date", `${year}-01-01`).lte("income_date", `${year}-12-31`).range(from, to)
     ),
   ]);
   if (linesError) {
@@ -112,6 +117,8 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
   const commissionActual = round2(commissionActualMonths.reduce((a, b) => a + b, 0));
   const targetMonths = incomeByMonth(commissionLines).map((v, i) => round2(v + commissionMonths[i]));
   const measuredMonths = commissionActualMonths.map((v, i) => round2(v + actualMarginByMonth[i]));
+  const allIncomeTarget = round2(incomeAnn + behalf.margin);
+  const allIncomeActual = round2(recordedIncome.reduce((sum, r) => sum + r.amount, 0));
   const feesPlanned = round2(incomeAnn - commissionTarget);
   const monthNames = ALL_MONTHS.map((m) => new Date(2027, m - 1, 1).toLocaleString(locale, { month: "short" }));
 
@@ -191,6 +198,7 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
               { label: t("mys_budget_target_commissions"), target: commissionTarget, actual: commissionActual },
               { label: t("mys_budget_target_behalf"), target: behalf.margin, actual: round2(actualMargin) },
               { label: t("mys_budget_target_total"), target: round2(commissionTarget + behalf.margin), actual: round2(commissionActual + actualMargin), strong: true },
+              { label: t("mys_budget_target_all_income"), target: allIncomeTarget, actual: allIncomeActual, strong: true },
             ]}
             plannedOnlyLabel={t("mys_budget_target_fees_planned")}
             plannedOnlyAmount={feesPlanned}
