@@ -4,8 +4,9 @@ import { AddToggleLabel } from "@/components/add-toggle-label";
 import { CloseButton } from "@/components/close-button";
 import { useDeferredValue, useMemo, useState } from "react";
 import Image from "next/image";
-import { Camera, ImageOff, Package, Pencil, Printer, Search, Trash2 } from "lucide-react";
+import { Camera, ImageOff, Package, Pencil, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ExportMenu } from "@/components/export-menu";
 import {
   createInventoryItem,
   createInventoryUploadUrl,
@@ -388,9 +389,7 @@ export function BoatInventoryManager({
         <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("inv_title")}</h1>
         <div className="flex items-center gap-2">
           {items.length > 0 && (
-            <Button type="button" variant="secondary" onClick={() => window.print()}>
-              <Printer size={16} /> {t("export_print")}
-            </Button>
+            <ExportMenu locale={locale} onPrint={() => window.print()} />
           )}
           {canAdd && (
             <Button type="button" variant="primary" onClick={startNew}>

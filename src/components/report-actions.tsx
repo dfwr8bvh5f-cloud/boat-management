@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { FileBarChart, Printer } from "lucide-react";
+import { FileBarChart } from "lucide-react";
+import { ExportMenu } from "@/components/export-menu";
 import { Button } from "@/components/ui/button";
 import { issueFinancialReport } from "@/lib/actions/reports";
 import { translate } from "@/lib/i18n/translate";
@@ -32,9 +33,7 @@ export function ReportActions({
 
   return (
     <div className="flex flex-wrap items-center gap-2 print:hidden">
-      <Button variant="secondary" size="compact" onClick={() => window.print()}>
-        <Printer size={14} /> {t("export_print")}
-      </Button>
+      <ExportMenu locale={locale} onPrint={() => window.print()} />
       {isManagement && (
         <Button
           size="compact"

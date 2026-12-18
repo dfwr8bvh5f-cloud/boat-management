@@ -12,6 +12,9 @@ import type { MysBudgetIncomeLine, MysBudgetLine, MysExpenseCategory } from "@/l
 type ExpenseRow = { category: MysExpenseCategory | null; amount: number; expense_date: string | null; client_price: number | null };
 type IncomeRow = { amount: number; income_date: string };
 
+// The oldest year the dashboard can step back to.
+const MIN_YEAR = 2026;
+
 const INCOME_KINDS = ["management_fee", "storage", "commission", "other"] as const;
 
 // Budget-vs-actual charts for the MYS dashboard, for one year. Everything is
@@ -85,9 +88,15 @@ export async function MysDashboardBudget({ year, debtsTotal, upcomingBilling }: 
       <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex items-center gap-3 text-xs">
           <nav aria-label={t("budget_year_label")} className="flex items-center gap-2">
-            <Link href={`/mys?year=${year - 1}`} aria-label={String(year - 1)} title={String(year - 1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-fleet-border bg-white text-fleet-ink hover:bg-fleet-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fleet-teal/40">
-              <ChevronLeft size={16} className="rtl:rotate-180" />
-            </Link>
+            {year - 1 >= MIN_YEAR ? (
+              <Link href={`/mys?year=${year - 1}`} aria-label={String(year - 1)} title={String(year - 1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-fleet-border bg-white text-fleet-ink hover:bg-fleet-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fleet-teal/40">
+                <ChevronLeft size={16} className="rtl:rotate-180" />
+              </Link>
+            ) : (
+              <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full border border-fleet-border bg-white text-fleet-ink hover:bg-fleet-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fleet-teal/40 opacity-30">
+                <ChevronLeft size={16} className="rtl:rotate-180" />
+              </span>
+            )}
             <span aria-current="page" className="min-w-12 text-center text-sm font-semibold text-fleet-navy">{year}</span>
             <Link href={`/mys?year=${year + 1}`} aria-label={String(year + 1)} title={String(year + 1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-fleet-border bg-white text-fleet-ink hover:bg-fleet-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fleet-teal/40">
               <ChevronRight size={16} className="rtl:rotate-180" />
