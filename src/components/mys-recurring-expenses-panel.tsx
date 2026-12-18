@@ -435,19 +435,13 @@ export function MysRecurringExpensesPanel({
       )}
 
       {(upcomingTemplates.length > 0 || stoppedTemplates.length > 0) && (
-        <div className="rounded-xl border border-fleet-border bg-white">
-          <button
-            type="button"
-            onClick={() => setManageOpen((s) => !s)}
-            className="flex w-full items-center justify-between gap-2 p-3 text-sm font-bold text-fleet-navy"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <Repeat size={14} /> {t("recurring_manage_title", { count: upcomingTemplates.length + stoppedTemplates.length })}
-            </span>
+        <div className="flex flex-col gap-2">
+          <Button variant="secondary" className="self-start" aria-expanded={manageOpen} onClick={() => setManageOpen((s) => !s)}>
+            <Repeat size={16} /> {t("recurring_manage_title", { count: upcomingTemplates.length + stoppedTemplates.length })}
             {manageOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-          </button>
+          </Button>
           {manageOpen && (
-            <div className="flex flex-col gap-2 border-t border-fleet-border p-3">
+            <div className="flex flex-col gap-2 rounded-xl border border-fleet-border bg-white p-3">
               {[...upcomingTemplates, ...stoppedTemplates].map((tpl) => (
                 <div key={tpl.id} className="flex flex-col gap-2 rounded-lg border border-fleet-border p-3">
                   {editingTemplateId === tpl.id && templateDraft ? (

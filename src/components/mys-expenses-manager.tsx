@@ -412,7 +412,6 @@ export function MysExpensesManager({
         (e.notes ?? "").toLowerCase().includes(deferredSearchTerm))
   );
 
-  const total = filteredExpenses.reduce((s, e) => s + e.amount, 0);
 
   // Lets her check off a set of rows (e.g. a filtered date range) and
   // download their receipt/invoice files together as one zip, instead of
@@ -1346,14 +1345,13 @@ export function MysExpensesManager({
         />
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <ExportMenu locale={locale} onExcel={exportExcel} onPdf={exportPdf} onPrint={exportPdf} />
-      </div>
-
       <div>
-        <Chip active={activeFilterCount > 0} onClick={() => setShowFilters((s) => !s)}>
-          <Filter size={14} /> {t("expense_filters")}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
-        </Chip>
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip active={activeFilterCount > 0} onClick={() => setShowFilters((s) => !s)}>
+            <Filter size={14} /> {t("expense_filters")}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+          </Chip>
+          <ExportMenu locale={locale} onExcel={exportExcel} onPdf={exportPdf} onPrint={exportPdf} />
+        </div>
         {showFilters && (
           <div className="mt-2 flex flex-col gap-3 rounded-xl border border-fleet-border bg-white p-3">
             <div>
@@ -1438,10 +1436,6 @@ export function MysExpensesManager({
             )}
           </div>
         )}
-      </div>
-
-      <div className="rounded-xl border border-fleet-border bg-white p-4 text-sm font-bold text-fleet-navy">
-        {t("total")}: {formatCurrency(total)}
       </div>
 
       {deleteError && (
