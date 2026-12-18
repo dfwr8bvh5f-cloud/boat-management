@@ -4,7 +4,7 @@ import { formatCurrency } from "@/lib/money";
 import { translate } from "@/lib/i18n/translate";
 import type { Locale } from "@/lib/i18n/dictionaries";
 
-// The one column layout shared by the annual summary, the column header and
+// The one column layout shared by the annual summary and
 // every category card: [name] Budgeted | Actual | Difference | % Used.
 // Narrow screens drop the name onto its own line and show the four figures
 // in a 4-column row with a tiny label above each; from `sm` up the name is
@@ -17,20 +17,6 @@ export const BUDGET_COLUMNS = "sm:grid-cols-[minmax(0,1fr)_8rem_8rem_15rem_13rem
 export const BUDGET_ROW_GRID = `grid grid-cols-4 gap-x-2 gap-y-1.5 ${BUDGET_COLUMNS} sm:items-center sm:gap-x-3`;
 
 type Tone = "light" | "dark";
-
-export function BudgetColumnHeader({ locale }: { locale: Locale }) {
-  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
-  const cls = "text-2xs font-semibold uppercase tracking-wide text-fleet-ink";
-  return (
-    <div className={`hidden px-[13px] sm:grid sm:px-[17px] ${BUDGET_ROW_GRID}`} aria-hidden="true">
-      <span />
-      <span className={`${cls} text-right`}>{t("budget_col_budgeted")}</span>
-      <span className={`${cls} text-right`}>{t("budget_col_actual")}</span>
-      <span className={`${cls} sm:ps-6`}>{t("budget_col_difference")}</span>
-      <span className={cls}>{t("budget_col_pct_used")}</span>
-    </div>
-  );
-}
 
 // Renders the four figure cells (as grid children - put it inside an element
 // using BUDGET_ROW_GRID). `labels="always"` keeps the per-cell label visible

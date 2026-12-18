@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
-import { BudgetColumnHeader, BudgetFigures, BUDGET_ROW_GRID } from "@/components/budget-figures";
+import { BudgetFigures, BUDGET_ROW_GRID } from "@/components/budget-figures";
 import { MysBudgetCategoryCard } from "@/components/mys-budget-category-card";
 import { MysBudgetCopyButton } from "@/components/mys-budget-copy-button";
 import { MysBudgetIncomeCard } from "@/components/mys-budget-income-card";
@@ -165,7 +165,6 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
 
       <section className="flex flex-col gap-2.5">
         <SectionTitle icon={<ReceiptEuro size={16} />} title={t("mys_budget_section_expenses")} />
-        <BudgetColumnHeader locale={locale} />
         {operatingCategories.map(renderCard)}
       </section>
 
