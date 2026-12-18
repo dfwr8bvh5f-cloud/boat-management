@@ -81,3 +81,11 @@ export function attainment(target: number, actual: number): { pct: number | null
   const a = round2(actual);
   return { pct: t > 0 ? Math.round((a / t) * 100) : null, diff: round2(a - t) };
 }
+
+// Which month the dashboard's "monthly goal" cards show for a chosen year:
+// the current month in the current year, January for a future year (a plan
+// being previewed), December for a past year (a closed year).
+export function goalMonth(year: number, todayYear: number, todayMonth: number): number {
+  if (year === todayYear) return todayMonth;
+  return year > todayYear ? 1 : 12;
+}
