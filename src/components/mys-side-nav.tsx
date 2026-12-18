@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { TAB_ICONS, type TabIconName } from "@/components/tab-link";
 
 export type MysSideNavLeaf = { href: string; label: string; icon: TabIconName };
@@ -20,8 +21,12 @@ export type MysSideNavItem = MysSideNavLeaf & { children?: readonly MysSideNavLe
 // Hebrew too.
 export function MysSideNav({ items }: { items: MysSideNavItem[] }) {
   const pathname = usePathname();
+  // The group that was opened by hovering it stays open until the pointer leaves
+  // the whole menu. Collapsing it as soon as the pointer left the group made the
+  // rows below (Salaries...) slide up away from the pointer heading for them.
+  const [openHref, setOpenHref] = useState<string | null>(null);
   return (
-    <div className="group relative w-2 shrink-0 self-stretch transition-[width] delay-150 duration-300 ease-in-out hover:w-52 hover:delay-0 focus-within:w-52 focus-within:delay-0 motion-reduce:transition-none print:hidden">
+    <div onMouseLeave={() => setOpenHref(null)} className="group relative w-2 shrink-0 self-stretch transition-[width] delay-150 duration-300 ease-in-out hover:w-52 hover:delay-0 focus-within:w-52 focus-within:delay-0 motion-reduce:transition-none print:hidden">
       {/* Invisible hover zone: the whole empty margin to the left of the menu
           (the page is a centred max-w-6xl column with px-4), so reaching the
           left edge of the screen opens it, not only the hairline itself. */}
@@ -54,10 +59,10 @@ export function MysSideNav({ items }: { items: MysSideNavItem[] }) {
           if (!item.children?.length) return row(item, isActive(item.href));
           const childActive = item.children.some((c) => isActive(c.href));
           return (
-            <div key={item.href} className="group/sub flex flex-col gap-1">
+            <div key={item.href} onMouseEnter={() => setOpenHref(item.href)} className="group/sub flex flex-col gap-1">
               {row(item, isActive(item.href) || childActive)}
-              {/* The pages under the group slide open below it on hover / keyboard focus. Closing waits 300ms: the rows below (Salaries...) would otherwise slide up away from a pointer that is still on its way down to them. */}
-              <div className="grid grid-rows-[0fr] transition-[grid-template-rows] delay-300 duration-200 ease-in-out group-hover/sub:grid-rows-[1fr] group-hover/sub:delay-0 group-focus-within/sub:grid-rows-[1fr] group-focus-within/sub:delay-0 motion-reduce:transition-none">
+              {/* The pages under the group slide open below it on hover / keyboard focus and stay open while the pointer is anywhere in the menu. */}
+              <div className={`grid transition-[grid-template-rows] duration-200 ease-in-out group-focus-within/sub:grid-rows-[1fr] motion-reduce:transition-none ${openHref === item.href ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
                 <div className="flex min-h-0 flex-col gap-1 overflow-hidden">{item.children.map((c) => row(c, isActive(c.href), true))}</div>
               </div>
             </div>
