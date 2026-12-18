@@ -1,15 +1,16 @@
 import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getTranslator } from "@/lib/i18n/locale";
 import { budgetColor, getMysExpenseCategoryLabels, MYS_EXPENSE_CATEGORIES } from "@/lib/labels";
 import { ALL_MONTHS, commissionByMonth, incomeAnnual, incomeByMonth, plannedByMonth, sumAnnual, sumByMonth } from "@/lib/mys-budget";
 import { formatCurrency, round2 } from "@/lib/money";
+import { todayLocalISO } from "@/lib/date-format";
 import type { MysBudgetIncomeLine, MysBudgetLine, MysExpenseCategory } from "@/lib/types/database";
 
 type ExpenseRow = { category: MysExpenseCategory | null; amount: number; expense_date: string | null; client_price: number | null };
 type IncomeRow = { amount: number; income_date: string };
-type CommissionRow = { commission_amount: number; paid_date: string | null };
 
 const INCOME_KINDS = ["management_fee", "storage", "commission", "other"] as const;
 
@@ -19,12 +20,12 @@ const INCOME_KINDS = ["management_fee", "storage", "commission", "other"] as con
 // /mys/budget: behalf payments are pass-through and stay out of operating
 // expenses, and only deterministically measurable income (paid supplier
 // commissions + priced behalf-payment profit) is compared to a target.
-export async function MysDashboardBudget({ year, kpis, upcomingBilling }: { year: number; kpis?: React.ReactNode; upcomingBilling?: React.ReactNode }) {
+export async function MysDashboardBudget({ year, debtsTotal, upcomingBilling }: { year: number; debtsTotal: number; upcomingBilling?: React.ReactNode }) {
   const { t, locale } = await getTranslator();
   const categoryLabels = getMysExpenseCategoryLabels(locale);
   const supabase = await createClient();
 
-  const [{ data: lineRows, error: linesError }, { data: incomeLineRows, error: incomeLinesError }, expenses, income, paidCommissions] = await Promise.all([
+  const [{ data: lineRows, error: linesError }, { data: incomeLineRows, error: incomeLinesError }, expenses, income] = await Promise.all([
     supabase.from("mys_budget_lines").select("*").eq("year", year),
     supabase.from("mys_budget_income_lines").select("*").eq("year", year),
     fetchAllRows<ExpenseRow>((from, to) =>
@@ -32,9 +33,6 @@ export async function MysDashboardBudget({ year, kpis, upcomingBilling }: { year
     ),
     fetchAllRows<IncomeRow>((from, to) =>
       supabase.from("mys_income").select("amount, income_date").gte("income_date", `${year}-01-01`).lte("income_date", `${year}-12-31`).range(from, to)
-    ),
-    fetchAllRows<CommissionRow>((from, to) =>
-      supabase.from("mys_supplier_commissions").select("commission_amount, paid_date").eq("status", "paid").gte("paid_date", `${year}-01-01`).lte("paid_date", `${year}-12-31`).range(from, to)
     ),
   ]);
   if (linesError) console.error("MYS dashboard: loading mys_budget_lines failed", linesError);
@@ -63,8 +61,6 @@ export async function MysDashboardBudget({ year, kpis, upcomingBilling }: { year
     if (e.category) spentBy.set(e.category, (spentBy.get(e.category) ?? 0) + e.amount);
     if (m >= 0) operatingActual[m] += e.amount;
   }
-  const commissionActual = sumByMonth(paidCommissions.map((c) => ({ amount: c.commission_amount, date: c.paid_date })), year);
-  const measuredActual = commissionActual.map((v, i) => round2(v + behalfMarginActual[i]));
 
   // Plan, by calendar month.
   const plannedExpenses = plannedByMonth(operatingLines);
@@ -88,20 +84,33 @@ export async function MysDashboardBudget({ year, kpis, upcomingBilling }: { year
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex items-center gap-3 text-xs">
-          <nav aria-label="year" className="flex items-center gap-1.5">
-            <Link href={`/mys?year=${year - 1}`} className="rounded-full border border-fleet-border bg-white px-2 py-0.5 font-semibold text-fleet-ink hover:bg-fleet-paper">{year - 1}</Link>
-            <Link href={`/mys?year=${year + 1}`} className="rounded-full border border-fleet-border bg-white px-2 py-0.5 font-semibold text-fleet-ink hover:bg-fleet-paper">{year + 1}</Link>
+          <nav aria-label={t("budget_year_label")} className="flex items-center gap-2">
+            <Link href={`/mys?year=${year - 1}`} aria-label={String(year - 1)} title={String(year - 1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-fleet-border bg-white text-fleet-ink hover:bg-fleet-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fleet-teal/40">
+              <ChevronLeft size={16} className="rtl:rotate-180" />
+            </Link>
+            <span aria-current="page" className="min-w-12 text-center text-sm font-semibold text-fleet-navy">{year}</span>
+            <Link href={`/mys?year=${year + 1}`} aria-label={String(year + 1)} title={String(year + 1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-fleet-border bg-white text-fleet-ink hover:bg-fleet-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fleet-teal/40">
+              <ChevronRight size={16} className="rtl:rotate-180" />
+            </Link>
           </nav>
           <Link href={`/mys/budget?year=${year}`} className="font-semibold text-fleet-navy underline underline-offset-2">{t("mys_dash_to_budget")}</Link>
         </div>
       </div>
 
       <Card title={t("mys_dash_monthly_chart")} note={t("mys_dash_monthly_note")}>
-        {kpis}
+        <Totals
+          rows={[
+            ...(year === Number(todayLocalISO().slice(0, 4))
+              ? [{ income: recordedIncome[Number(todayLocalISO().slice(5, 7)) - 1], expenses: round2(recordedExpenses[Number(todayLocalISO().slice(5, 7)) - 1]), labels: { income: t("mys_income_month"), expenses: t("mys_expenses_month"), profit: t("mys_profit_month"), loss: t("mys_loss_month") } }]
+              : []),
+            { income: sum(recordedIncome), expenses: sum(recordedExpenses), labels: { income: t("mys_income_year"), expenses: t("mys_expenses_year"), profit: t("mys_profit_year"), loss: t("mys_loss_year") } },
+          ]}
+          debts={{ label: t("mys_outstanding_debts"), value: debtsTotal }}
+        />
         <MonthlyChart
           months={monthShort}
-          income={measuredActual}
-          expenses={operatingActual.map(round2)}
+          income={recordedIncome}
+          expenses={recordedExpenses.map(round2)}
           incomeTarget={hasBudget ? measuredTarget : null}
           expenseBudget={hasBudget ? plannedExpenses : null}
           legend={{ income: t("mys_dash_legend_income"), expenses: t("mys_dash_legend_expenses"), budget: t("mys_dash_legend_budget") }}
@@ -176,9 +185,48 @@ function BarRows({ rows, share }: { rows: { label: string; value: number; marker
   );
 }
 
+// The figures that used to sit in separate tiles above the chart: income,
+// expenses and profit / loss for this month (current year only) and for the
+// year, plus the open debts - the same recorded numbers the chart bars show.
+function Totals({
+  rows,
+  debts,
+}: {
+  rows: { income: number; expenses: number; labels: { income: string; expenses: string; profit: string; loss: string } }[];
+  debts: { label: string; value: number };
+}) {
+  const stat = (label: string, value: number, tone: "pos" | "neg") => (
+    <div className="flex min-w-0 flex-col">
+      <span className="truncate text-2xs font-medium uppercase tracking-wide text-fleet-ink">{label}</span>
+      <span dir="ltr" className={`whitespace-nowrap text-base font-semibold tabular-nums ${tone === "pos" ? "text-fleet-moss-text" : "text-fleet-coral-text"}`}>
+        {formatCurrency(value)}
+      </span>
+    </div>
+  );
+  return (
+    <div className="flex flex-col gap-3">
+      {rows.map((r) => {
+        const net = round2(r.income - r.expenses);
+        return (
+          <div key={r.labels.income} className="grid grid-cols-3 gap-3">
+            {stat(r.labels.income, r.income, "pos")}
+            {stat(r.labels.expenses, -r.expenses, "neg")}
+            {stat(net >= 0 ? r.labels.profit : r.labels.loss, net, net >= 0 ? "pos" : "neg")}
+          </div>
+        );
+      })}
+      <div className="grid grid-cols-3 gap-3">
+        <Link href="/mys/debts" className="min-w-0 hover:opacity-80">
+          {stat(debts.label, debts.value, "neg")}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 const compactEuro = (v: number) => (v > 0 ? `€${new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(v)}` : "");
 
-// Per month: a green bar (measured income) and a red bar (operating expenses),
+// Per month: a green bar (recorded income) and a red bar (recorded expenses),
 // each with a dark line at its target / budget. A bar that rises above its line
 // has passed the target (income) or gone over budget (expenses).
 function MonthlyChart({ months, income, expenses, incomeTarget, expenseBudget, legend }: { months: string[]; income: number[]; expenses: number[]; incomeTarget: number[] | null; expenseBudget: number[] | null; legend: { income: string; expenses: string; budget: string } }) {
@@ -202,6 +250,7 @@ function MonthlyChart({ months, income, expenses, incomeTarget, expenseBudget, l
             <span className="text-3xs text-fleet-ink">{m}</span>
             <span className="text-3xs font-semibold tabular-nums text-fleet-moss-text">{compactEuro(income[i]) || "\u00a0"}</span>
             <span className="text-3xs font-semibold tabular-nums text-fleet-coral-text">{compactEuro(expenses[i]) || "\u00a0"}</span>
+            <span className={`text-3xs font-bold tabular-nums ${income[i] - expenses[i] >= 0 ? "text-fleet-moss-text" : "text-fleet-coral-text"}`}>{income[i] === 0 && expenses[i] === 0 ? "\u00a0" : `${income[i] - expenses[i] < 0 ? "-" : ""}${compactEuro(Math.abs(income[i] - expenses[i])) || "€0"}`}</span>
           </div>
         ))}
       </div>
