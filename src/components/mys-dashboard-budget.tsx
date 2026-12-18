@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getTranslator } from "@/lib/i18n/locale";
@@ -88,9 +89,14 @@ export async function MysDashboardBudget({ year, kpis, upcomingBilling }: { year
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex items-center gap-3 text-xs">
-          <nav aria-label="year" className="flex items-center gap-1.5">
-            <Link href={`/mys?year=${year - 1}`} className="rounded-full border border-fleet-border bg-white px-2 py-0.5 font-semibold text-fleet-ink hover:bg-fleet-paper">{year - 1}</Link>
-            <Link href={`/mys?year=${year + 1}`} className="rounded-full border border-fleet-border bg-white px-2 py-0.5 font-semibold text-fleet-ink hover:bg-fleet-paper">{year + 1}</Link>
+          <nav aria-label={t("budget_year_label")} className="flex items-center gap-2">
+            <Link href={`/mys?year=${year - 1}`} aria-label={String(year - 1)} title={String(year - 1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-fleet-border bg-white text-fleet-ink hover:bg-fleet-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fleet-teal/40">
+              <ChevronLeft size={16} className="rtl:rotate-180" />
+            </Link>
+            <span aria-current="page" className="min-w-12 text-center text-sm font-semibold text-fleet-navy">{year}</span>
+            <Link href={`/mys?year=${year + 1}`} aria-label={String(year + 1)} title={String(year + 1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-fleet-border bg-white text-fleet-ink hover:bg-fleet-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fleet-teal/40">
+              <ChevronRight size={16} className="rtl:rotate-180" />
+            </Link>
           </nav>
           <Link href={`/mys/budget?year=${year}`} className="font-semibold text-fleet-navy underline underline-offset-2">{t("mys_dash_to_budget")}</Link>
         </div>
