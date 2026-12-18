@@ -312,7 +312,7 @@ export const MYS_EXPENSE_CATEGORY_COLORS: Record<MysExpenseCategory, string> = {
 // specific boat's own expense).
 export const MYS_SUBCATEGORIES_BY_CATEGORY: Partial<Record<MysExpenseCategory, string[]>> = {
   taxes: ["social_insurance", "vat", "company_tax", "income_tax"],
-  bills: ["electricity", "water", "rent", "phone"],
+  bills: ["electricity", "water", "rent", "phone", "it_digital"],
   operational_supplies: ["fuel", "car", "cleaning", "tools", "office_supplies", "toll_roads"],
 };
 
@@ -327,6 +327,7 @@ export function getMysSubcategoryLabels(locale: Locale): Record<string, string> 
     water: t("mys_subcat_water"),
     rent: t("mys_subcat_rent"),
     phone: t("mys_subcat_phone"),
+    it_digital: t("mys_subcat_it_digital"),
     fuel: t("mys_subcat_fuel"),
     car: t("mys_subcat_car"),
     cleaning: t("mys_subcat_cleaning"),
