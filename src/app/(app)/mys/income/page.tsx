@@ -5,7 +5,7 @@ import { getCachedSignedUrls } from "@/lib/storage-cache";
 import { fetchAllRows, fetchRowsForIds } from "@/lib/supabase/fetch-all";
 import { getOpenMysDebtsForIncomeMatch } from "@/lib/actions/mys";
 import type { MysIncome, MysIncomeAttachment } from "@/lib/types/database";
-import { MysIncomeManager } from "@/components/mys-income-manager";
+import { MysIncomeManager, type MysIncomeType } from "@/components/mys-income-manager";
 import { MysBackLink } from "@/components/mys-back-link";
 import { MysPaymentMethodSummary } from "@/components/mys-payment-method-summary";
 import { getTranslator } from "@/lib/i18n/locale";
@@ -115,9 +115,10 @@ export default async function MysIncomePage() {
           .from("mys_invoice_lines")
           .select("invoice_id, source_type, source_id")
           .in("invoice_id", linkedInvoiceIds)
-          .not("source_type", "is", null)
-      : { data: [] as { invoice_id: string; source_type: "charge" | "ad_hoc"; source_id: string | null }[] };
-  const sourceLines = (invoiceSourceLines ?? []).filter((l) => l.source_id);
+      : { data: [] as { invoice_id: string; source_type: "charge" | "ad_hoc" | null; source_id: string | null }[] };
+  const sourceLines = (invoiceSourceLines ?? []).filter(
+    (l): l is { invoice_id: string; source_type: "charge" | "ad_hoc"; source_id: string } => Boolean(l.source_type && l.source_id)
+  );
   const chargeIds = [
     ...new Set([
       ...income.flatMap((i) => (i.linked_expense_id ? [i.linked_expense_id] : [])),
@@ -138,8 +139,8 @@ export default async function MysIncomePage() {
     fetchRowsForIds<BehalfRow>(adHocIds, (chunk) =>
       supabase.from("mys_expenses").select("amount, client_price, linked_expense_id, linked_ad_hoc_charge_id").eq("category", "boat_payment").in("linked_ad_hoc_charge_id", chunk)
     ),
-    fetchRowsForIds<{ id: string; mys_charge_settled_at: string | null }>(chargeIds, (chunk) =>
-      supabase.from("expenses").select("id, mys_charge_settled_at").in("id", chunk)
+    fetchRowsForIds<{ id: string; mys_charge_settled_at: string | null; mys_management_fee_template_id: string | null }>(chargeIds, (chunk) =>
+      supabase.from("expenses").select("id, mys_charge_settled_at, mys_management_fee_template_id").in("id", chunk)
     ),
     fetchRowsForIds<{ id: string; status: string }>(adHocIds, (chunk) =>
       supabase.from("mys_ad_hoc_charges").select("id, status").in("id", chunk)
@@ -178,6 +179,29 @@ export default async function MysIncomePage() {
     return found ? { cost: round2(cost), billed: round2(billed), margin: round2(billed - cost) } : null;
   };
 
+  // Income type for the list's type filter - deterministic, from the row's
+  // own links only; a row that matches none of these is simply left
+  // untyped (never guessed). A row can carry more than one type (an invoice
+  // combining a management fee and a sale).
+  const managementCharge = new Set(settledCharges.filter((c) => c.mys_management_fee_template_id).map((c) => c.id));
+  const incomeTypesFor = (i: MysIncome): MysIncomeType[] => {
+    const types = new Set<MysIncomeType>();
+    if (i.linked_commission_id) types.add("commission");
+    const debts: { kind: "charge" | "ad_hoc"; id: string }[] = [];
+    if (i.linked_expense_id) debts.push({ kind: "charge", id: i.linked_expense_id });
+    if (i.linked_ad_hoc_charge_id) debts.push({ kind: "ad_hoc", id: i.linked_ad_hoc_charge_id });
+    if (i.mys_invoice_id) {
+      const lines = (invoiceSourceLines ?? []).filter((l) => l.invoice_id === i.mys_invoice_id);
+      if (lines.some((l) => !l.source_type || !l.source_id)) types.add("sales");
+      for (const l of sourceLines.filter((x) => x.invoice_id === i.mys_invoice_id)) debts.push({ kind: l.source_type, id: l.source_id });
+    }
+    for (const d of debts) {
+      if (behalfOf(d.kind, d.id).length > 0) types.add("behalf");
+      else if (d.kind === "charge" && managementCharge.has(d.id)) types.add("management");
+    }
+    return [...types];
+  };
+
   const withUrls = income.map((i) => {
     const linkedPath = i.mys_invoice_id ? (linkedInvoicePathById.get(i.mys_invoice_id) ?? null) : null;
     const ownPath = i.invoice_path ?? linkedPath;
@@ -193,6 +217,7 @@ export default async function MysIncomePage() {
       issuedInvoices,
       attachments,
       behalfMargin: behalfMarginFor(i),
+      incomeTypes: incomeTypesFor(i),
       displayDescription: (i.mys_invoice_id && invoiceNumberById.get(i.mys_invoice_id)) || i.description,
     };
   });
