@@ -25,8 +25,27 @@ export function MysSideNav({ items }: { items: MysSideNavItem[] }) {
   // the whole menu. Collapsing it as soon as the pointer left the group made the
   // rows below (Salaries...) slide up away from the pointer heading for them.
   const [openHref, setOpenHref] = useState<string | null>(null);
+  // Choosing a page closes the menu right away: the pointer is still over it
+  // and the clicked link keeps focus, so hover/focus-within alone would hold
+  // it open. Lifted again once the pointer leaves the menu.
+  const [closed, setClosed] = useState(false);
   return (
-    <div onMouseLeave={() => setOpenHref(null)} className="group relative w-2 shrink-0 self-stretch transition-[width] delay-150 duration-300 ease-in-out hover:w-52 hover:delay-0 focus-within:w-52 focus-within:delay-0 motion-reduce:transition-none print:hidden">
+    <div
+      onMouseLeave={() => {
+        setOpenHref(null);
+        setClosed(false);
+      }}
+      onClickCapture={(e) => {
+        if ((e.target as HTMLElement).closest("a")) {
+          setClosed(true);
+          setOpenHref(null);
+          (document.activeElement as HTMLElement | null)?.blur();
+        }
+      }}
+      className={`group relative w-2 shrink-0 self-stretch transition-[width] delay-150 duration-300 ease-in-out motion-reduce:transition-none print:hidden ${
+        closed ? "" : "hover:w-52 hover:delay-0 focus-within:w-52 focus-within:delay-0"
+      }`}
+    >
       {/* Invisible hover zone: the whole empty margin to the left of the menu
           (the page is a centred max-w-6xl column with px-4), so reaching the
           left edge of the screen opens it, not only the hairline itself. */}
@@ -36,7 +55,7 @@ export function MysSideNav({ items }: { items: MysSideNavItem[] }) {
         className="absolute inset-y-0 left-0 w-px bg-fleet-border transition-opacity duration-200 group-hover:opacity-0 group-focus-within:opacity-0"
       />
       <div className="h-full w-52 overflow-hidden">
-      <nav dir="ltr" className="flex w-52 flex-col gap-1 py-1 pl-0.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:delay-100 group-focus-within:opacity-100">
+      <nav dir="ltr" className={`${closed ? "pointer-events-none !opacity-0 " : ""}flex w-52 flex-col gap-1 py-1 pl-0.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:delay-100 group-focus-within:opacity-100`}>
         {items.map((item) => {
           const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
           const row = ({ href, label, icon }: MysSideNavLeaf, active: boolean, nested = false) => {
