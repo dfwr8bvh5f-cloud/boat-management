@@ -9,6 +9,7 @@ import { BudgetColumnHeader, BudgetFigures, BUDGET_ROW_GRID } from "@/components
 import { MysBudgetCategoryCard } from "@/components/mys-budget-category-card";
 import { MysBudgetCopyButton } from "@/components/mys-budget-copy-button";
 import { MysBudgetIncomeCard } from "@/components/mys-budget-income-card";
+import { MysBudgetReportExport } from "@/components/mys-budget-report-export";
 import { MysBudgetTargets } from "@/components/mys-budget-targets";
 import { getMysExpenseCategoryLabels, getMysSubcategoryLabels, MYS_EXPENSE_CATEGORIES, MYS_SUBCATEGORIES_BY_CATEGORY } from "@/lib/labels";
 import { ALL_MONTHS, behalfPlan, commissionByMonth, incomeAnnual, incomeByMonth, plannedByMonth, sumAnnual, sumByMonth } from "@/lib/mys-budget";
@@ -150,9 +151,9 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
           <ChevronRight size={16} className="rtl:rotate-180" />
         </Link>
       </nav>
-      <Link href={`/mys/budget/report?year=${year}`} className="self-start text-xs font-semibold text-fleet-navy underline underline-offset-2">
-        {t("mys_budget_report_link")}
-      </Link>
+      <div className="self-start">
+        <MysBudgetReportExport year={year} locale={locale} />
+      </div>
       {lines.length === 0 && (prevYearRows ?? []).length > 0 && <MysBudgetCopyButton toYear={year} locale={locale} />}
 
       <div className="rounded-xl border border-transparent bg-fleet-navy p-3 text-white sm:p-4">
