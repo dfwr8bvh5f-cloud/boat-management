@@ -19,7 +19,7 @@ const INCOME_KINDS = ["management_fee", "storage", "commission", "other"] as con
 // /mys/budget: behalf payments are pass-through and stay out of operating
 // expenses, and only deterministically measurable income (paid supplier
 // commissions + priced behalf-payment profit) is compared to a target.
-export async function MysDashboardBudget({ year }: { year: number }) {
+export async function MysDashboardBudget({ year, kpis, upcomingBilling }: { year: number; kpis?: React.ReactNode; upcomingBilling?: React.ReactNode }) {
   const { t, locale } = await getTranslator();
   const categoryLabels = getMysExpenseCategoryLabels(locale);
   const supabase = await createClient();
@@ -86,10 +86,7 @@ export async function MysDashboardBudget({ year }: { year: number }) {
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-fleet-navy">
-          {t("mys_dash_charts_title")} {year}
-        </h2>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex items-center gap-3 text-xs">
           <nav aria-label="year" className="flex items-center gap-1.5">
             <Link href={`/mys?year=${year - 1}`} className="rounded-full border border-fleet-border bg-white px-2 py-0.5 font-semibold text-fleet-ink hover:bg-fleet-paper">{year - 1}</Link>
@@ -99,13 +96,8 @@ export async function MysDashboardBudget({ year }: { year: number }) {
         </div>
       </div>
 
-      {(!hasBudget || linesError || incomeLinesError) && (
-        <p className="rounded-xl border border-dashed border-fleet-border bg-white px-3 py-2.5 text-xs text-fleet-ink">
-          {linesError || incomeLinesError ? t("mys_dash_budget_error") : t("mys_dash_no_budget", { year })}
-        </p>
-      )}
-
       <Card title={t("mys_dash_monthly_chart")} note={t("mys_dash_monthly_note")}>
+        {kpis}
         <MonthlyChart
           months={monthShort}
           income={measuredActual}
@@ -124,6 +116,10 @@ export async function MysDashboardBudget({ year }: { year: number }) {
             <BarRows rows={expenseRows.map((r) => ({ label: r.label, value: r.actual, marker: hasBudget ? r.budget : null }))} share />
           )}
         </Card>
+        {upcomingBilling}
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
         <Card title={t("mys_dash_income_split")} note={t("mys_dash_income_split_note")}>
           {incomeRows.length === 0 ? <Empty text={t("mys_dash_no_data")} /> : <BarRows rows={incomeRows.map((r) => ({ label: r.label, value: r.value, marker: null }))} share />}
         </Card>

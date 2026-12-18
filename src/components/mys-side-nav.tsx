@@ -18,11 +18,16 @@ export type MysSideNavItem = { href: string; label: string; icon: TabIconName };
 export function MysSideNav({ items }: { items: MysSideNavItem[] }) {
   const pathname = usePathname();
   return (
-    <div className="group relative w-2 shrink-0 self-stretch overflow-hidden transition-[width] delay-150 duration-300 ease-in-out hover:w-52 hover:delay-0 focus-within:w-52 focus-within:delay-0 motion-reduce:transition-none print:hidden">
+    <div className="group relative w-2 shrink-0 self-stretch transition-[width] delay-150 duration-300 ease-in-out hover:w-52 hover:delay-0 focus-within:w-52 focus-within:delay-0 motion-reduce:transition-none print:hidden">
+      {/* Invisible hover zone: the whole empty margin to the left of the menu
+          (the page is a centred max-w-6xl column with px-4), so reaching the
+          left edge of the screen opens it, not only the hairline itself. */}
+      <span aria-hidden className="absolute inset-y-0 right-full w-[calc(max(0px,(100vw-72rem)/2)+0.5rem)]" />
       <span
         aria-hidden
         className="absolute inset-y-0 left-0 w-px bg-fleet-border transition-opacity duration-200 group-hover:opacity-0 group-focus-within:opacity-0"
       />
+      <div className="h-full w-52 overflow-hidden">
       <nav dir="ltr" className="flex w-52 flex-col gap-1 py-1 pl-0.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:delay-100 group-focus-within:opacity-100">
         {items.map(({ href, label, icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
@@ -43,6 +48,7 @@ export function MysSideNav({ items }: { items: MysSideNavItem[] }) {
           );
         })}
       </nav>
+      </div>
     </div>
   );
 }
