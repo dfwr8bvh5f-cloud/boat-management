@@ -16,7 +16,7 @@ const INCOME_KIND_LABEL: Record<MysBudgetIncomeKind, string> = {
   management_fee: "Management fees",
   storage: "Storage fees",
   commission: "Supplier commissions",
-  other: "Other income",
+  other: "Sales and services",
 };
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
