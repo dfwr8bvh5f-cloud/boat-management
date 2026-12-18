@@ -13,7 +13,6 @@ import { approveDocument, deleteDocument } from "@/lib/actions/documents";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { ExpenseApprovalList } from "@/components/expense-approval-list";
 import { IssueApprovalCard } from "@/components/issue-approval-card";
-import { UncontrolledCustomSelect } from "@/components/uncontrolled-custom-select";
 import { formatDateDisplay } from "@/lib/date-format";
 import { getCategoryLabels, getCashTxLabels, getPaymentLabels, getExpenseCategories } from "@/lib/labels";
 import { getTranslator } from "@/lib/i18n/locale";
@@ -248,24 +247,7 @@ export default async function ApprovalsPage({
           <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">
             {typeFilter === "technical" ? t("approvals_technical") : typeFilter === "financial" ? t("approvals_financial") : t("approvals_title")}
           </h1>
-          {typeFilter && (
-            <a href={`/approvals${boatFilter ? `?boat=${boatFilter}` : ""}`} className="text-xs text-fleet-teal underline">
-              {t("approvals_view_all")}
-            </a>
-          )}
         </div>
-        {boats && boats.length > 1 && (
-          <form method="GET" className="flex items-center gap-2">
-            {typeFilter && <input type="hidden" name="type" value={typeFilter} />}
-            <UncontrolledCustomSelect ordered
-              name="boat"
-              defaultValue={boatFilter ?? ""}
-              options={[{ value: "", label: t("all_boats") }, ...boats.map((b) => ({ value: b.id, label: b.name }))]}
-              className="rounded-lg border border-fleet-border bg-white px-3 py-2 text-sm"
-            />
-            <Button type="submit">{t("approvals_filter_go")}</Button>
-          </form>
-        )}
       </div>
 
       {total === 0 ? (

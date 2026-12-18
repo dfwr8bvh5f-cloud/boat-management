@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Compass, Settings, Wallet, CalendarCheck, ClipboardList, PieChart, Users, Tag, ReceiptEuro, TrendingUp, AlertCircle, FileText, Landmark, Percent, Contact, Wrench, Calendar, ChartColumn } from "lucide-react";
 
-const TAB_ICONS = {
+export const TAB_ICONS = {
   overview: Compass,
   maintenance: Settings,
   finance: Wallet,
@@ -25,6 +25,7 @@ const TAB_ICONS = {
   technicalCalendar: Calendar,
   salaries: Wallet,
   financialOverview: ChartColumn,
+  budget: PieChart,
 } as const;
 
 export type TabIconName = keyof typeof TAB_ICONS;
