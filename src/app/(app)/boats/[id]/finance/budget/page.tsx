@@ -5,7 +5,7 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getCategoryLabels, getExpenseCategories, isSeparateBudgetCategory, SEPARATE_BUDGET_YEAR } from "@/lib/labels";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Columns2 } from "lucide-react";
-import { BudgetFigures, BudgetColumnHeader, BUDGET_ROW_GRID } from "@/components/budget-figures";
+import { BudgetFigures, BUDGET_ROW_GRID } from "@/components/budget-figures";
 import { BudgetCopyButton } from "@/components/budget-copy-button";
 import { BudgetPrevStrip } from "@/components/budget-prev-strip";
 import { BudgetCompareButton } from "@/components/budget-compare-button";
@@ -240,7 +240,6 @@ export default async function BudgetPage({
           <div className="text-sm font-bold text-fleet-ink">
             {t("budget_separate_title")}
           </div>
-          <BudgetColumnHeader locale={locale} />
           {separateCategories.map((key) => (
             <BudgetCategoryCard
               key={key}
@@ -261,7 +260,6 @@ export default async function BudgetPage({
 
       <section className="mt-2 flex flex-col gap-2.5">
         <div className="text-sm font-bold text-fleet-ink">{t("budget_by_category")}</div>
-        <BudgetColumnHeader locale={locale} />
         {visibleCategories.map(renderCard)}
         {unusedCategories.length > 0 && (
           <details className="group">

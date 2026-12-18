@@ -112,7 +112,6 @@ export function MysBudgetIncomeCard({ year, lines, locale, title, kinds = KINDS 
       </button>
       {open && (
         <div className="flex flex-col gap-2 border-t border-fleet-border p-3 sm:p-4">
-          <p className="text-2xs text-fleet-ink">{t("mys_budget_income_hint")}</p>
           {lines.length === 0 && !adding && <p className="text-xs text-fleet-ink">{t("mys_budget_no_lines")}</p>}
           {lines.map((line) =>
             editingId === line.id ? (

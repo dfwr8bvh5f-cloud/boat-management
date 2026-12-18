@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Settings, Wallet, CalendarCheck, ClipboardList, PieChart, Users, Tag, ReceiptEuro, TrendingUp, AlertCircle, FileText, Landmark, Percent, Contact, Wrench, Calendar } from "lucide-react";
+import { Compass, Settings, Wallet, CalendarCheck, ClipboardList, PieChart, Users, Tag, ReceiptEuro, TrendingUp, AlertCircle, FileText, Landmark, Percent, Contact, Wrench, Calendar, Coins } from "lucide-react";
 
 export const TAB_ICONS = {
   overview: Compass,
@@ -15,7 +15,8 @@ export const TAB_ICONS = {
   staff: Users,
   catalog: Tag,
   expenses: ReceiptEuro,
-  income: TrendingUp,
+  income: Coins,
+  dashboard: TrendingUp,
   debts: AlertCircle,
   invoices: FileText,
   bankReconciliation: Landmark,

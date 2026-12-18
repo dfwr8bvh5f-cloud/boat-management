@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
-import { BudgetColumnHeader, BudgetFigures, BUDGET_ROW_GRID } from "@/components/budget-figures";
+import { BudgetFigures, BUDGET_ROW_GRID } from "@/components/budget-figures";
 import { MysBudgetCategoryCard } from "@/components/mys-budget-category-card";
 import { MysBudgetCopyButton } from "@/components/mys-budget-copy-button";
 import { MysBudgetIncomeCard } from "@/components/mys-budget-income-card";
@@ -158,39 +158,35 @@ export default async function MysBudgetPage({ searchParams }: { searchParams: Pr
 
       <div className="rounded-xl border border-transparent bg-fleet-navy p-3 text-white sm:p-4">
         <div className={BUDGET_ROW_GRID}>
-          <div className="col-span-4 text-sm font-bold sm:col-span-1">{t("mys_budget_operating")} {year}</div>
+          <div className="col-span-4 flex items-center gap-2 text-sm font-bold sm:col-span-1">
+            <ReceiptEuro size={16} />
+            {t("mys_budget_operating")}
+          </div>
           <BudgetFigures budgeted={operatingBudget} spent={round2(operatingSpent)} locale={locale} tone="dark" labels="always" />
         </div>
       </div>
 
       <section className="flex flex-col gap-2.5">
-        <SectionTitle icon={<ReceiptEuro size={16} />} title={t("mys_budget_section_expenses")} />
-        <BudgetColumnHeader locale={locale} />
         {operatingCategories.map(renderCard)}
       </section>
 
       <div className="mt-2 rounded-xl border border-transparent bg-fleet-navy p-3 text-white sm:p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="text-sm font-bold">{t("mys_budget_income_expected")} {year}</div>
-          <div dir="ltr" className="text-base font-semibold tabular-nums">{formatCurrency(allIncomeTarget)}</div>
+        <div className={BUDGET_ROW_GRID}>
+          <div className="col-span-4 flex items-center gap-2 text-sm font-bold sm:col-span-1">
+            <TrendingUp size={16} />
+            {t("mys_budget_income_expected")}
+          </div>
+          <BudgetFigures budgeted={allIncomeTarget} spent={allIncomeActual} locale={locale} tone="dark" labels="always" variant="income" />
         </div>
       </div>
 
       <section className="flex flex-col gap-2.5">
-        <SectionTitle icon={<TrendingUp size={16} />} title={t("mys_budget_section_income")} />
         {incomeError ? (
           <p role="alert" className="rounded-xl border border-fleet-coral/40 bg-white p-3 text-xs text-fleet-coral-text">{t("mys_budget_income_unavailable")}</p>
         ) : (
           <>
             <MysBudgetIncomeCard year={year} lines={incomeLines.filter((l) => l.kind === "management_fee" || l.kind === "storage")} kinds={["management_fee", "storage"]} title={t("mys_budget_income_card_management")} locale={locale} />
-            <div className="flex flex-col gap-2">
-              {renderCard("boat_payment")}
-              {behalfLines.length > 0 && (
-                <p className="text-2xs text-fleet-ink">
-                  {t("mys_budget_behalf_summary", { cost: formatCurrency(behalf.cost), billing: formatCurrency(behalf.billing), margin: formatCurrency(behalf.margin) })}
-                </p>
-              )}
-            </div>
+            {renderCard("boat_payment")}
             <MysBudgetIncomeCard year={year} lines={incomeLines.filter((l) => l.kind === "commission")} kinds={["commission"]} title={t("mys_budget_income_card_commission")} locale={locale} />
             <MysBudgetIncomeCard year={year} lines={incomeLines.filter((l) => l.kind === "other")} kinds={["other"]} title={t("mys_budget_income_card_other")} locale={locale} />
           </>

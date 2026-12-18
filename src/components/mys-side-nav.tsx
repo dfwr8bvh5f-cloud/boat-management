@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { TAB_ICONS, type TabIconName } from "@/components/tab-link";
 
-export type MysSideNavLeaf = { href: string; label: string; icon: TabIconName };
+export type MysSideNavLeaf = { href: string; label: string; icon: TabIconName; exact?: boolean };
 // A group has a main page of its own plus pages that open right under it
 // while the pointer is over the group (in the menu itself, not a separate panel).
 export type MysSideNavItem = MysSideNavLeaf & { children?: readonly MysSideNavLeaf[] };
@@ -25,8 +25,27 @@ export function MysSideNav({ items }: { items: MysSideNavItem[] }) {
   // the whole menu. Collapsing it as soon as the pointer left the group made the
   // rows below (Salaries...) slide up away from the pointer heading for them.
   const [openHref, setOpenHref] = useState<string | null>(null);
+  // Choosing a page closes the menu right away: the pointer is still over it
+  // and the clicked link keeps focus, so hover/focus-within alone would hold
+  // it open. Lifted again once the pointer leaves the menu.
+  const [closed, setClosed] = useState(false);
   return (
-    <div onMouseLeave={() => setOpenHref(null)} className="group relative w-2 shrink-0 self-stretch transition-[width] delay-150 duration-300 ease-in-out hover:w-52 hover:delay-0 focus-within:w-52 focus-within:delay-0 motion-reduce:transition-none print:hidden">
+    <div
+      onMouseLeave={() => {
+        setOpenHref(null);
+        setClosed(false);
+      }}
+      onClickCapture={(e) => {
+        if ((e.target as HTMLElement).closest("a")) {
+          setClosed(true);
+          setOpenHref(null);
+          (document.activeElement as HTMLElement | null)?.blur();
+        }
+      }}
+      className={`group relative w-2 shrink-0 self-stretch transition-[width] delay-150 duration-300 ease-in-out motion-reduce:transition-none print:hidden ${
+        closed ? "" : "hover:w-52 hover:delay-0 focus-within:w-52 focus-within:delay-0"
+      }`}
+    >
       {/* Invisible hover zone: the whole empty margin to the left of the menu
           (the page is a centred max-w-6xl column with px-4), so reaching the
           left edge of the screen opens it, not only the hairline itself. */}
@@ -35,8 +54,9 @@ export function MysSideNav({ items }: { items: MysSideNavItem[] }) {
         aria-hidden
         className="absolute inset-y-0 left-0 w-px bg-fleet-border transition-opacity duration-200 group-hover:opacity-0 group-focus-within:opacity-0"
       />
-      <div className="h-full w-52 overflow-hidden">
-      <nav dir="ltr" className="flex w-52 flex-col gap-1 py-1 pl-0.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:delay-100 group-focus-within:opacity-100">
+      {/* Bleeds 12px past the container's left edge so the nav can sit 8px left of it: the row icons then line up with the "All boats" label in the header while the hover highlight keeps its own left padding. */}
+      <div className="-ml-3 h-full w-[13.75rem] overflow-hidden pl-3">
+      <nav dir="ltr" className={`${closed ? "pointer-events-none !opacity-0 " : ""}-ml-2 flex w-52 flex-col gap-1 py-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:delay-100 group-focus-within:opacity-100`}>
         {items.map((item) => {
           const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
           const row = ({ href, label, icon }: MysSideNavLeaf, active: boolean, nested = false) => {
@@ -56,7 +76,7 @@ export function MysSideNav({ items }: { items: MysSideNavItem[] }) {
               </Link>
             );
           };
-          if (!item.children?.length) return row(item, isActive(item.href));
+          if (!item.children?.length) return row(item, item.exact ? pathname === item.href : isActive(item.href));
           const childActive = item.children.some((c) => isActive(c.href));
           return (
             <div key={item.href} onMouseEnter={() => setOpenHref(item.href)} className="group/sub flex flex-col gap-1">
