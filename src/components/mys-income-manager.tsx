@@ -61,6 +61,8 @@ type MysIncomeWithUrl = MysIncome & {
   // legacy invoiceUrl above always duplicates the first of these too.
   attachments: { id: string; path: string; url: string }[];
   displayDescription: string;
+  // Behalf-payment margin once the debt is fully paid - display only.
+  behalfMargin: { cost: number; billed: number; margin: number } | null;
 };
 
 const debtKey = (d: MysOpenDebtForMatch) => `${d.kind}:${d.id}`;
@@ -902,6 +904,14 @@ export function MysIncomeManager({
                           so nothing that was true before silently disappears. */}
                       {i.invoice_issued && !i.invoiceUrl && ` · ${t("mys_invoice_issued_label")}`}
                     </div>
+                    {i.behalfMargin && (
+                      <div className="truncate text-2xs text-fleet-ink">
+                        {t("mys_income_behalf_margin")}: {t("mys_income_behalf_paid")}{" "}
+                        <span dir="ltr">{formatCurrency(i.behalfMargin.cost)}</span> · {t("mys_income_behalf_billed")}{" "}
+                        <span dir="ltr">{formatCurrency(i.behalfMargin.billed)}</span> · {t("mys_income_behalf_profit")}{" "}
+                        <span dir="ltr" className="font-bold">{formatCurrency(i.behalfMargin.margin)}</span>
+                      </div>
+                    )}
                   </div>
                   {(() => {
                     // Same legacy-fallback merge as getReceiptFiles
