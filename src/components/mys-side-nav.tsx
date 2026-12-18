@@ -56,8 +56,8 @@ export function MysSideNav({ items }: { items: MysSideNavItem[] }) {
           return (
             <div key={item.href} className="group/sub flex flex-col gap-1">
               {row(item, isActive(item.href) || childActive)}
-              {/* The pages under the group slide open below it on hover / keyboard focus. */}
-              <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 ease-in-out group-hover/sub:grid-rows-[1fr] group-focus-within/sub:grid-rows-[1fr] motion-reduce:transition-none">
+              {/* The pages under the group slide open below it on hover / keyboard focus. Closing waits 300ms: the rows below (Salaries...) would otherwise slide up away from a pointer that is still on its way down to them. */}
+              <div className="grid grid-rows-[0fr] transition-[grid-template-rows] delay-300 duration-200 ease-in-out group-hover/sub:grid-rows-[1fr] group-hover/sub:delay-0 group-focus-within/sub:grid-rows-[1fr] group-focus-within/sub:delay-0 motion-reduce:transition-none">
                 <div className="flex min-h-0 flex-col gap-1 overflow-hidden">{item.children.map((c) => row(c, isActive(c.href), true))}</div>
               </div>
             </div>
