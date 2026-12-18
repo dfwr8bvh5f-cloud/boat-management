@@ -6,6 +6,7 @@ import { setCategoryBudget, addBudgetSubcategory, updateBudgetSubcategory, remov
 import { DotsLoader } from "@/components/dots-loader";
 import { Button } from "@/components/ui/button";
 import { BudgetFigures, BUDGET_COLUMNS, BUDGET_ROW_GRID } from "@/components/budget-figures";
+import { BudgetPrevStrip } from "@/components/budget-prev-strip";
 import { BudgetSubcategoryForm } from "@/components/budget-subcategory-form";
 import { formatCurrency } from "@/lib/money";
 import { translate } from "@/lib/i18n/translate";
@@ -148,6 +149,7 @@ export function BudgetCategoryCard({
   canEdit,
   locale,
   hideRate = false,
+  prev,
 }: {
   boatId: string;
   // Budget year the figures belong to (0 = separate budget).
@@ -161,6 +163,8 @@ export function BudgetCategoryCard({
   locale: Locale;
   // Simple lines only (name + amount) - hides the rate x quantity option.
   hideRate?: boolean;
+  // Last year's figures for the side-by-side view (omitted = not comparing).
+  prev?: { year: number; budget: number; spent: number; lines: { name: string; amount: number }[] };
 }) {
   const t = (key: TranslateKey) => translate(locale, key);
   const [open, setOpen] = useState(false);
@@ -199,6 +203,7 @@ export function BudgetCategoryCard({
         </div>
         <BudgetFigures budgeted={budgeted} spent={spent} locale={locale} />
       </div>
+      {prev && <BudgetPrevStrip year={prev.year} budgeted={budgeted} prevBudget={prev.budget} prevSpent={prev.spent} locale={locale} />}
 
       {open && (
         <div id={panelId} className="mt-3 border-t border-dashed border-fleet-border pt-3">
@@ -236,6 +241,18 @@ export function BudgetCategoryCard({
                 )}
               </Button>
             </form>
+          )}
+
+          {prev && prev.lines.length > 0 && (
+            <div className="mb-2 rounded-lg bg-fleet-paper p-2 text-xs text-fleet-ink">
+              <div className="mb-1 font-semibold">{prev.year}</div>
+              {prev.lines.map((l, i) => (
+                <div key={i} className="flex items-center justify-between gap-2">
+                  <span className="min-w-0">{l.name}</span>
+                  <span dir="ltr" className="tabular-nums">{formatCurrency(l.amount)}</span>
+                </div>
+              ))}
+            </div>
           )}
 
           {!hasSub ? (
