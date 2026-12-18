@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { AddToggleLabel } from "@/components/add-toggle-label";
 import { useDocumentViewer } from "@/components/document-viewer";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
-import { FileText, Link2Off, Pencil, Plus, ReceiptEuro, Search, Trash2, Upload, X } from "lucide-react";
+import { FileText, Filter, Link2Off, Pencil, Plus, ReceiptEuro, Search, Trash2, Upload, X } from "lucide-react";
 import { usePagedList } from "@/lib/hooks/use-paged-list";
 import {
   createMysIncome,
@@ -136,9 +136,21 @@ export function MysIncomeManager({
   // showing" gating as the debts page's per-client summary tiles.
   const [paymentMethodFilter, setPaymentMethodFilter] = useState<PaymentMethod | "">("");
   const paymentMethodsPresent = [...new Set(income.flatMap((i) => (i.payment_method ? [i.payment_method] : [])))];
+  // Payer filter: one client at a time, exact match on the recorded name.
+  const [clientFilter, setClientFilter] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
+  const payerNames = [...new Set(income.flatMap((i) => (i.client_name ? [i.client_name] : [])))].sort((a, b) =>
+    a.localeCompare(b)
+  );
+  const activeFilterCount = (paymentMethodFilter ? 1 : 0) + (clientFilter ? 1 : 0);
   const filteredIncome = useMemo(
-    () => (paymentMethodFilter ? income.filter((i) => i.payment_method === paymentMethodFilter) : income),
-    [income, paymentMethodFilter]
+    () =>
+      income.filter(
+        (i) =>
+          (!paymentMethodFilter || i.payment_method === paymentMethodFilter) &&
+          (!clientFilter || i.client_name === clientFilter)
+      ),
+    [income, paymentMethodFilter, clientFilter]
   );
   // Free-text search narrows the visible list only - it never shrinks the
   // total below, so typing a client's name to find their row can't be
@@ -660,27 +672,56 @@ export function MysIncomeManager({
         />
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <ExportMenu locale={locale} onExcel={exportExcel} onPdf={exportPdf} onPrint={exportPdf} />
-      </div>
-
-      {paymentMethodsPresent.length > 1 && (
-        <div>
-          <div className="mb-1.5 text-2xs font-bold text-fleet-ink">{t("payment_method")}</div>
-          <div className="flex flex-wrap gap-1.5">
-            {PAYMENT_METHODS.filter((m) => paymentMethodsPresent.includes(m)).map((method) => (
-              <Chip key={method} active={paymentMethodFilter === method} onClick={() => setPaymentMethodFilter((prev) => (prev === method ? "" : method))}>
-                {paymentLabels[method]}
-              </Chip>
-            ))}
-          </div>
-          {paymentMethodFilter && (
-            <button type="button" onClick={() => setPaymentMethodFilter("")} className="mt-1.5 w-fit text-xs text-fleet-coral-text">
-              {t("expense_filters_clear")}
-            </button>
-          )}
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip active={activeFilterCount > 0} onClick={() => setShowFilters((s) => !s)}>
+            <Filter size={14} /> {t("expense_filters")}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+          </Chip>
+          <ExportMenu locale={locale} onExcel={exportExcel} onPdf={exportPdf} onPrint={exportPdf} />
         </div>
-      )}
+        {showFilters && (
+          <div className="mt-2 flex flex-col gap-3 rounded-xl border border-fleet-border bg-white p-3">
+            {paymentMethodsPresent.length > 0 && (
+              <div>
+                <div className="mb-1.5 text-2xs font-bold text-fleet-ink">{t("payment_method")}</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {PAYMENT_METHODS.filter((m) => paymentMethodsPresent.includes(m)).map((method) => (
+                    <Chip key={method} active={paymentMethodFilter === method} onClick={() => setPaymentMethodFilter((prev) => (prev === method ? "" : method))}>
+                      {paymentLabels[method]}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+            )}
+            {payerNames.length > 0 && (
+              <div>
+                <div className="mb-1.5 text-2xs font-bold text-fleet-ink">{t("mys_client_name_label")}</div>
+                <CustomSelect
+                  locale={locale}
+                  searchable
+                  value={clientFilter}
+                  onChange={setClientFilter}
+                  placeholder={t("mys_client_name_label")}
+                  options={payerNames.map((n) => ({ value: n, label: n }))}
+                  className="w-full sm:w-64"
+                />
+              </div>
+            )}
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPaymentMethodFilter("");
+                  setClientFilter("");
+                }}
+                className="w-fit text-xs text-fleet-coral-text"
+              >
+                {t("expense_filters_clear")}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       <div className="rounded-xl border border-fleet-border bg-white p-4 text-sm font-bold text-fleet-navy">
         {t("total")}: {formatCurrency(total)}
