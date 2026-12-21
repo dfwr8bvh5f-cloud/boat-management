@@ -210,55 +210,53 @@ export function NewYearFireworks() {
 // accessories readable against the white logo lines.
 const OUTLINE = "#19365c";
 
-// Real glasses with "20" and "27" curved over the top of the two lenses: two round gold frames joined
-// by a bridge, with temples at the sides, and the digits in silver on top.
+// Party glasses in the style of the 3D-printed "2027" glasses: two round
+// frames, with the year standing on top of them - "20" rising out of the left
+// ring and "27" out of the right - and a small star on the bridge. Gold
+// frames, silver serif digits with a navy outline so they read on the logo.
 export function Glasses2027() {
-  const lens = (cx: number) => (
+  const ring = (cx: number) => (
     <g>
-      <circle cx={cx} cy="46" r="18" fill="rgba(255,255,255,0.22)" stroke={OUTLINE} strokeWidth="8" />
-      <circle cx={cx} cy="46" r="18" fill="none" stroke="#ffc83a" strokeWidth="4.5" />
+      <circle cx={cx} cy="53" r="18" fill="rgba(255,255,255,0.18)" stroke={OUTLINE} strokeWidth="8" />
+      <circle cx={cx} cy="53" r="18" fill="none" stroke="#ffc83a" strokeWidth="4.5" />
     </g>
+  );
+  const digits = (cx: number, txt: string) => (
+    <text
+      x={cx}
+      y="37"
+      textAnchor="middle"
+      fontFamily="Georgia, 'Times New Roman', serif"
+      fontWeight="900"
+      fontSize="40"
+      fill="#f1f4f9"
+      stroke={OUTLINE}
+      strokeWidth="5"
+      paintOrder="stroke"
+      strokeLinejoin="round"
+    >
+      {txt}
+    </text>
   );
   return (
     <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
       <g strokeLinecap="round">
-        <path d="M11 42 L0 38 M89 42 L100 38" stroke={OUTLINE} strokeWidth="5" />
-        <path d="M11 42 L0 38 M89 42 L100 38" stroke="#ffc83a" strokeWidth="2.5" />
-        <path d="M46 44 Q50 40 54 44" fill="none" stroke={OUTLINE} strokeWidth="6" />
-        <path d="M46 44 Q50 40 54 44" fill="none" stroke="#ffc83a" strokeWidth="3" />
+        <path d="M11 49 L1 45 M89 49 L99 45" stroke={OUTLINE} strokeWidth="5" />
+        <path d="M11 49 L1 45 M89 49 L99 45" stroke="#ffc83a" strokeWidth="2.5" />
+        <path d="M46 53 Q50 48 54 53" fill="none" stroke={OUTLINE} strokeWidth="6" />
+        <path d="M46 53 Q50 48 54 53" fill="none" stroke="#ffc83a" strokeWidth="3" />
       </g>
-      {lens(29)}
-      {lens(71)}
-      <path id="ny-arc-left" d="M4 46 A25 25 0 0 1 54 46" fill="none" />
-      <text
-        fontFamily="Arial, Helvetica, sans-serif"
-        fontWeight="900"
-        fontSize="36"
-        fill="#f1f4f9"
+      {ring(29)}
+      {ring(71)}
+      {digits(28, "20")}
+      {digits(72, "27")}
+      <path
+        d="M50 35 L52 40 L57.5 40.5 L53.3 44 L54.8 49.5 L50 46.6 L45.2 49.5 L46.7 44 L42.5 40.5 L48 40 Z"
+        fill="#ffc83a"
         stroke={OUTLINE}
-        strokeWidth="5.5"
-        paintOrder="stroke"
-        textAnchor="middle"
-      >
-        <textPath href="#ny-arc-left" startOffset="50%">
-          20
-        </textPath>
-      </text>
-      <path id="ny-arc-right" d="M46 46 A25 25 0 0 1 96 46" fill="none" />
-      <text
-        fontFamily="Arial, Helvetica, sans-serif"
-        fontWeight="900"
-        fontSize="36"
-        fill="#f1f4f9"
-        stroke={OUTLINE}
-        strokeWidth="5.5"
-        paintOrder="stroke"
-        textAnchor="middle"
-      >
-        <textPath href="#ny-arc-right" startOffset="50%">
-          27
-        </textPath>
-      </text>
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -269,7 +267,7 @@ export function PartyBlower() {
   const d = "M52 66 L78 66 C94 66 99 52 90 46 C83 41 73 47 77 55 C80 60 87 58 85 53";
   return (
     <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-      <g transform="translate(52 72) scale(1.3 -1.3) translate(-52 -66)" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <g transform="translate(52 80) scale(1.15 -1.15) translate(-52 -66)" fill="none" strokeLinecap="round" strokeLinejoin="round">
         <path d={d} stroke={OUTLINE} strokeWidth="10" />
         <path d={d} stroke="#ffe600" strokeWidth="6.5" />
         <path d={d} stroke="#ffb300" strokeWidth="6.5" strokeDasharray="3 7" />
