@@ -285,7 +285,7 @@ export function PartyHat() {
           <stop offset="1" stopColor="#8f6e33" />
         </radialGradient>
       </defs>
-      <g transform="translate(4 -5) rotate(16 72 10)">
+      <g transform="translate(5 -8) rotate(16 72 10)">
         <path d="M53 11 L72 -40 L91 11 Q72 17 53 11 Z" fill="url(#ny-hat-body)" stroke="url(#ny-hat-gold)" strokeWidth="1.3" strokeLinejoin="round" />
         {/* gold band at the base */}
         <path d="M53.8 8.6 Q72 14.6 90.2 8.6 L91 11 Q72 17 53 11 Z" fill="url(#ny-hat-gold)" />
@@ -307,19 +307,19 @@ export function PartyHat() {
 export function Glasses2027() {
   const lens = (cx: number) => (
     <g>
-      <circle cx={cx} cy="53" r="18" fill="rgba(8,20,42,0.38)" />
-      <path d={`M${cx - 12.5} ${53 - 6} A14 14 0 0 1 ${cx - 4} ${53 - 13.2}`} fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="1" strokeLinecap="round" />
-      <circle cx={cx} cy="53" r="18" fill="none" stroke="url(#ny-glasses-gold)" strokeWidth="2.6" />
+      <circle cx={cx} cy="55" r="21" fill="rgba(8,20,42,0.38)" />
+      <path d={`M${cx - 14.6} ${55 - 7} A16.5 16.5 0 0 1 ${cx - 4} ${55 - 15.6}`} fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="1" strokeLinecap="round" />
+      <circle cx={cx} cy="55" r="21" fill="none" stroke="url(#ny-glasses-gold)" strokeWidth="3" />
     </g>
   );
   const digits = (cx: number, txt: string) => (
     <text
       x={cx}
-      y="31.5"
+      y="30.5"
       textAnchor="middle"
       fontFamily="Didot, 'Bodoni MT', 'Playfair Display', Georgia, serif"
       fontWeight="700"
-      fontSize="23"
+      fontSize="25"
       letterSpacing="0.8"
       fill="url(#ny-glasses-gold)"
       stroke="rgba(6,16,36,0.9)"
@@ -337,38 +337,13 @@ export function Glasses2027() {
         </linearGradient>
       </defs>
       <g fill="none" stroke="url(#ny-glasses-gold)" strokeLinecap="round">
-        <path d="M46 50 Q50 45.5 54 50" strokeWidth="2.2" />
-        <path d="M11 50 L1 46.5 M89 50 L99 46.5" strokeWidth="1.8" />
+        <path d="M47 52 Q50 47.5 53 52" strokeWidth="2.4" />
+        <path d="M8 51 L-2 47.5 M92 51 L102 47.5" strokeWidth="2" />
       </g>
-      {lens(29)}
-      {lens(71)}
-      {digits(29, "20")}
-      {digits(71, "27")}
-    </svg>
-  );
-}
-
-// A small gold-foil party blower held at the mouth: a slim mouthpiece and a
-// fine, slightly corrugated foil tube that curves gently out, ending in a tiny
-// curl. Static - it is never "blown".
-export function PartyBlower() {
-  return (
-    <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-      <defs>
-        <linearGradient id="ny-blower-foil" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#f8ecc9" />
-          <stop offset="0.4" stopColor="#c9a45f" />
-          <stop offset="0.7" stopColor="#8f6e33" />
-          <stop offset="1" stopColor="#e9d196" />
-        </linearGradient>
-      </defs>
-      <g transform="translate(50 79) scale(1.2) translate(-50 -68)">
-        <rect x="48.5" y="66.2" width="8" height="3.4" rx="1.4" fill="url(#ny-blower-foil)" />
-        <path d="M56 66.8 C66 66.3 76 63.6 86 61.6 L86.6 66.4 C76 68.4 66 70 56 69.6 Z" fill="url(#ny-blower-foil)" />
-        <path d="M57 67.5 C67 67 77 64.6 85 63" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="0.5" strokeLinecap="round" />
-        <path d="M62 66.6 L62 69.8 M67.5 66.2 L67.5 69.5 M73 65.4 L73 68.8 M78.5 64.4 L78.5 67.9" stroke="#7a5c28" strokeWidth="0.35" opacity="0.5" fill="none" />
-        <path d="M86 61.6 C90.4 60.6 92.6 63.4 90 65.2" fill="none" stroke="url(#ny-blower-foil)" strokeWidth="1" strokeLinecap="round" />
-      </g>
+      {lens(26.5)}
+      {lens(73.5)}
+      {digits(26.5, "20")}
+      {digits(73.5, "27")}
     </svg>
   );
 }
