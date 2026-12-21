@@ -210,39 +210,40 @@ export function NewYearFireworks() {
 // accessories readable against the white logo lines.
 const OUTLINE = "#19365c";
 
-// Real glasses with "2027" written on the lenses: two round gold frames joined
-// by a bridge, with temples at the sides and the digits in silver.
+// Real glasses with "2027" written above them: two round gold frames joined
+// by a bridge, with temples at the sides, and the digits in silver on top.
 export function Glasses2027() {
-  const lens = (cx: number, text: string) => (
+  const lens = (cx: number) => (
     <g>
-      <circle cx={cx} cy="40" r="18" fill="rgba(255,255,255,0.22)" stroke={OUTLINE} strokeWidth="8" />
-      <circle cx={cx} cy="40" r="18" fill="none" stroke="#ffc83a" strokeWidth="4.5" />
-      <text
-        x={cx}
-        y="47"
-        textAnchor="middle"
-        fontFamily="Arial, Helvetica, sans-serif"
-        fontWeight="900"
-        fontSize="21"
-        fill="#f1f4f9"
-        stroke={OUTLINE}
-        strokeWidth="3"
-        paintOrder="stroke"
-      >
-        {text}
-      </text>
+      <circle cx={cx} cy="42" r="18" fill="rgba(255,255,255,0.22)" stroke={OUTLINE} strokeWidth="8" />
+      <circle cx={cx} cy="42" r="18" fill="none" stroke="#ffc83a" strokeWidth="4.5" />
     </g>
   );
   return (
     <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
       <g strokeLinecap="round">
-        <path d="M11 36 L0 32 M89 36 L100 32" stroke={OUTLINE} strokeWidth="5" />
-        <path d="M11 36 L0 32 M89 36 L100 32" stroke="#ffc83a" strokeWidth="2.5" />
-        <path d="M46 38 Q50 34 54 38" fill="none" stroke={OUTLINE} strokeWidth="6" />
-        <path d="M46 38 Q50 34 54 38" fill="none" stroke="#ffc83a" strokeWidth="3" />
+        <path d="M11 38 L0 34 M89 38 L100 34" stroke={OUTLINE} strokeWidth="5" />
+        <path d="M11 38 L0 34 M89 38 L100 34" stroke="#ffc83a" strokeWidth="2.5" />
+        <path d="M46 40 Q50 36 54 40" fill="none" stroke={OUTLINE} strokeWidth="6" />
+        <path d="M46 40 Q50 36 54 40" fill="none" stroke="#ffc83a" strokeWidth="3" />
       </g>
-      {lens(29, "20")}
-      {lens(71, "27")}
+      {lens(29)}
+      {lens(71)}
+      <text
+        x="50"
+        y="14"
+        textAnchor="middle"
+        fontFamily="Arial, Helvetica, sans-serif"
+        fontWeight="900"
+        fontSize="24"
+        letterSpacing="2"
+        fill="#f1f4f9"
+        stroke={OUTLINE}
+        strokeWidth="4"
+        paintOrder="stroke"
+      >
+        2027
+      </text>
     </svg>
   );
 }
