@@ -28,7 +28,8 @@ type Spark = { x: number; y: number; vx: number; vy: number; life: number; decay
 type Show = { color: string; rocket: Rocket | null; sparks: Spark[] };
 
 // Exponential drag rate (1/s) on the sparks: they open out fast, then drift.
-const DRAG = 2.2;
+const DRAG = 1.6;
+const ZONES = 6;
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
@@ -58,6 +59,7 @@ export function NewYearFireworks() {
 
     const fireworks: Show[] = [];
     let colorIdx = Math.floor(Math.random() * COLORS.length);
+    let zoneQueue: number[] = [];
     let nextLaunch = 0; // ms timestamp of the next launch
     let rafId = 0;
     let last = 0;
@@ -70,18 +72,28 @@ export function NewYearFireworks() {
     // Launch one firework: random position, height and size, next colour.
     const launch = () => {
       colorIdx = (colorIdx + 1 + Math.floor(Math.random() * 3)) % COLORS.length;
-      const x = rand(width * 0.04, width * 0.96);
+      // Spread over the whole bar: the width is cut into zones that are used
+      // in a shuffled order, so every part of the header gets its turn.
+      if (zoneQueue.length === 0) {
+        zoneQueue = Array.from({ length: ZONES }, (_, i) => i);
+        for (let i = zoneQueue.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [zoneQueue[i], zoneQueue[j]] = [zoneQueue[j], zoneQueue[i]];
+        }
+      }
+      const zone = zoneQueue.pop() as number;
+      const x = (zone + rand(0.15, 0.85)) * (width / ZONES);
       fireworks.push({
         color: COLORS[colorIdx],
         sparks: [],
-        rocket: { x, y: height + 4, targetY: rand(height * 0.28, height * 0.55), vy: -rand(height * 0.5, height * 0.65), trail: [] },
+        rocket: { x, y: height + 4, targetY: rand(height * 0.28, height * 0.55), vy: -rand(height * 0.32, height * 0.42), trail: [] },
       });
     };
 
     const explode = (fw: Show, x: number, y: number) => {
       // Big, soft bursts: reach is the distance the sparks travel before drag
       // stops them (speed / drag rate), so it scales with the header height.
-      const radius = rand(height * 0.75, height * 1.15);
+      const radius = rand(height * 0.85, height * 1.3);
       const count = width < 520 ? 60 : 90;
       for (let i = 0; i < count; i++) {
         const angle = (i / count) * Math.PI * 2 + rand(-0.08, 0.08);
@@ -92,7 +104,7 @@ export function NewYearFireworks() {
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           life: 1,
-          decay: rand(0.3, 0.42), // 2.5-3.5s of slow fading
+          decay: rand(0.2, 0.28), // 3.5-5s of slow fading
           size: rand(1.3, 2.1),
         });
       }
@@ -104,12 +116,12 @@ export function NewYearFireworks() {
       last = now;
       if (!visible) return;
 
-      // Fireworks go off one at a time: a new rocket only once no rocket is
-      // still in flight (earlier bursts may still be fading out).
-      const inFlight = fireworks.some((f) => f.rocket);
-      if (!inFlight && now >= nextLaunch) {
+      // Fireworks go off one after another: a new rocket leaves only after a
+      // pause, so at most two are ever in the air and never at the same moment.
+      const inFlight = fireworks.filter((f) => f.rocket).length;
+      if (inFlight < 2 && now >= nextLaunch) {
         launch();
-        nextLaunch = now + rand(900, 1700);
+        nextLaunch = now + rand(1500, 2300);
       }
 
       ctx.clearRect(0, 0, width, height);
@@ -158,7 +170,7 @@ export function NewYearFireworks() {
           const p = fw.sparks[s];
           const drag = Math.exp(-DRAG * dt);
           p.vx *= drag;
-          p.vy = p.vy * drag + 22 * dt; // drag plus a gentle fall
+          p.vy = p.vy * drag + 16 * dt; // drag plus a gentle fall
           p.x += p.vx * dt;
           p.y += p.vy * dt;
           p.life -= p.decay * dt;
@@ -248,23 +260,6 @@ export function Glasses2027() {
         {digit("0", 24, "#e6ebf2")}
         {digit("2", 58, "#ffc83a")}
         {digit("7", 82, "#e6ebf2")}
-      </g>
-    </svg>
-  );
-}
-
-// Party horn held in the mouth, pointing out to the side: a gold cone that
-// flares to a wide bell, with silver bands. Static - it is never "blown".
-export function PartyBlower() {
-  return (
-    <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-      <g strokeLinejoin="round" strokeLinecap="round">
-        <path d="M50 62 L106 44 L112 80 Z" fill="#ffc83a" stroke={OUTLINE} strokeWidth="3" />
-        <path d="M70 56 L76 74 L84 71 L80 53 Z" fill="#e6ebf2" />
-        <path d="M92 50 L97 79 L104 77 L99 47 Z" fill="#e6ebf2" />
-        <path d="M106 44 L112 80" stroke={OUTLINE} strokeWidth="3.5" />
-        <path d="M50 62 L106 44 L112 80 Z" fill="none" stroke={OUTLINE} strokeWidth="3" />
-        <circle cx="50" cy="62" r="3.5" fill="#e6ebf2" stroke={OUTLINE} strokeWidth="2" />
       </g>
     </svg>
   );

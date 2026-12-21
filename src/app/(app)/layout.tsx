@@ -8,7 +8,7 @@ import { NotificationPrompt } from "@/components/notification-prompt";
 import { HeaderNavLink } from "@/components/header-nav-link";
 import { ChristmasSnow, SantaBeard, SantaHat } from "@/components/christmas-header-decor";
 import { DocumentViewerProvider } from "@/components/document-viewer";
-import { NewYearFireworks, PartyBlower, PartyHat, Glasses2027 } from "@/components/new-year-header-decor";
+import { NewYearFireworks, PartyHat, Glasses2027 } from "@/components/new-year-header-decor";
 import { isChristmasSeason, isNewYearSeason } from "@/lib/seasonal";
 import { todayLocalISO } from "@/lib/date-format";
 
@@ -67,7 +67,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                   <>
                     <PartyHat />
                     <Glasses2027 />
-                    <PartyBlower />
                   </>
                 )}
               </div>
