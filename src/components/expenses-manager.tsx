@@ -9,7 +9,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRefreshTransition } from "@/lib/hooks/use-refresh-transition";
 import { Virtuoso } from "react-virtuoso";
-import { AlertTriangle, Archive, ArrowLeftRight, Camera, Check, CheckCircle2, ChevronDown, ChevronUp, Clock, Download, Filter, Info, Layers, ListChecks, Lock, Paperclip, Pencil, Plus, Printer, ReceiptEuro, Repeat, RotateCcw, Scale, Search, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
+import { AlertTriangle, Archive, ArrowLeftRight, Camera, Check, CheckCircle2, ChevronDown, ChevronUp, Clock, Download, Filter, Info, Layers, ListChecks, Lock, Paperclip, Pencil, Plus, ReceiptEuro, Repeat, RotateCcw, Scale, Search, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import {
   createExpense,
   createExpenseUploadUrl,
@@ -2278,14 +2278,7 @@ export function ExpensesManager({
             <div className="flex items-center gap-1.5 text-xs font-bold text-fleet-brass">
               <Clock size={14} /> {t("pending_drafts_title")} ({pendingDrafts.length})
             </div>
-            <Button
-              type="button"
-              variant="secondary"
-              size="compact"
-              onClick={() => setPrintScope("drafts")}
-            >
-              <Printer size={14} /> {t("export_print")}
-            </Button>
+            <ExportMenu locale={locale} onPrint={() => setPrintScope("drafts")} />
           </div>
           <div className="flex flex-col gap-2">{pendingDrafts.map((e) => renderExpenseRow(e))}</div>
         </div>
@@ -2334,9 +2327,7 @@ export function ExpensesManager({
                   <Check size={14} /> {t("bulk_approve_selected_cta", { count: bulkApprovableIds.length })}
                 </Button>
               )}
-              <Button variant="secondary" size="compact" onClick={() => setPrintScope("selected")}>
-                <Printer size={14} /> {t("export_print")}
-              </Button>
+              <ExportMenu locale={locale} onPrint={() => setPrintScope("selected")} />
               {selectedReceiptFiles.length > 0 && (
                 <Button
                   size="compact"
