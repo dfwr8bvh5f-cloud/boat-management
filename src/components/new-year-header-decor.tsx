@@ -1,9 +1,8 @@
 "use client";
 
 // New Year's Eve header decoration (see src/lib/seasonal.ts for when it shows):
-// a slow, fine-particle fireworks display over the blue header, plus a small,
-// static set of champagne-gold accessories on the logo (party hat, 2027
-// glasses, foil party blower). Purely decorative - hidden from assistive tech,
+// a slow, fine-particle fireworks display over the blue header, plus static
+// champagne-gold "2027" glasses on the logo. Purely decorative - hidden from assistive tech,
 // never captures clicks, clipped to the header, and the display does not run
 // for people who asked for reduced motion.
 
@@ -265,65 +264,29 @@ function GoldStops() {
   );
 }
 
-// A midnight-navy cone with bold champagne-gold trim, sitting on the top
-// right of the logo circle at a slight angle (tangent to the circle).
-export function PartyHat() {
-  return (
-    <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-      <defs>
-        <linearGradient id="ny-hat-gold" x1="0" y1="0" x2="1" y2="1">
-          <GoldStops />
-        </linearGradient>
-        <linearGradient id="ny-hat-body" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#24437a" />
-          <stop offset="0.5" stopColor="#10264b" />
-          <stop offset="1" stopColor="#081330" />
-        </linearGradient>
-        <radialGradient id="ny-hat-pom" cx="0.35" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="#fff6dc" />
-          <stop offset="0.5" stopColor="#dbb86e" />
-          <stop offset="1" stopColor="#8f6e33" />
-        </radialGradient>
-      </defs>
-      <g transform="translate(5 -8) rotate(16 72 10)">
-        <path d="M53 11 L72 -40 L91 11 Q72 17 53 11 Z" fill="url(#ny-hat-body)" stroke="url(#ny-hat-gold)" strokeWidth="1.3" strokeLinejoin="round" />
-        {/* gold band at the base */}
-        <path d="M53.8 8.6 Q72 14.6 90.2 8.6 L91 11 Q72 17 53 11 Z" fill="url(#ny-hat-gold)" />
-        {/* two fine gold diagonal bands */}
-        <path d="M62.6 -14.5 Q72 -11 81.4 -14.5 M58 -2 Q72 2.5 86 -2" stroke="url(#ny-hat-gold)" strokeWidth="1.3" fill="none" strokeLinecap="round" />
-        {/* tiny gold stars */}
-        <path d="M72 -27 l1 2.4 2.5 .2 -1.9 1.6 .6 2.5 -2.2 -1.4 -2.2 1.4 .6 -2.5 -1.9 -1.6 2.5 -.2 z" fill="url(#ny-hat-gold)" />
-        <circle cx="66" cy="3.5" r="0.9" fill="#f4e1ac" />
-        <circle cx="78.5" cy="4.5" r="0.9" fill="#f4e1ac" />
-        <circle cx="72" cy="-41.5" r="4" fill="url(#ny-hat-pom)" />
-      </g>
-    </svg>
-  );
-}
-
 // Champagne-gold round glasses, large enough to be the focal accessory: a
 // substantial gold frame, lightly smoked lenses with a hairline reflection, and
 // the year standing above them - "20" over the left lens, "27" over the right.
 export function Glasses2027() {
   const lens = (cx: number) => (
     <g>
-      <circle cx={cx} cy="55" r="21" fill="rgba(8,20,42,0.38)" />
-      <path d={`M${cx - 14.6} ${55 - 7} A16.5 16.5 0 0 1 ${cx - 4} ${55 - 15.6}`} fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="1" strokeLinecap="round" />
-      <circle cx={cx} cy="55" r="21" fill="none" stroke="url(#ny-glasses-gold)" strokeWidth="3" />
+      <circle cx={cx} cy="58" r="22" fill="rgba(8,20,42,0.38)" />
+      <path d={`M${cx - 15.4} ${58 - 8} A17.5 17.5 0 0 1 ${cx - 4} ${58 - 16.8}`} fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="1" strokeLinecap="round" />
+      <circle cx={cx} cy="58" r="22" fill="none" stroke="url(#ny-glasses-gold)" strokeWidth="3.2" />
     </g>
   );
   const digits = (cx: number, txt: string) => (
     <text
       x={cx}
-      y="30.5"
+      y="34"
       textAnchor="middle"
       fontFamily="Didot, 'Bodoni MT', 'Playfair Display', Georgia, serif"
       fontWeight="700"
-      fontSize="25"
+      fontSize="31"
       letterSpacing="0.8"
       fill="url(#ny-glasses-gold)"
       stroke="rgba(6,16,36,0.9)"
-      strokeWidth="0.9"
+      strokeWidth="1"
       paintOrder="stroke"
     >
       {txt}
@@ -337,13 +300,13 @@ export function Glasses2027() {
         </linearGradient>
       </defs>
       <g fill="none" stroke="url(#ny-glasses-gold)" strokeLinecap="round">
-        <path d="M47 52 Q50 47.5 53 52" strokeWidth="2.4" />
-        <path d="M8 51 L-2 47.5 M92 51 L102 47.5" strokeWidth="2" />
+        <path d="M47 55 Q50 50.5 53 55" strokeWidth="2.6" />
+        <path d="M5 54 L-6 50.5 M95 54 L106 50.5" strokeWidth="2.2" />
       </g>
-      {lens(26.5)}
-      {lens(73.5)}
-      {digits(26.5, "20")}
-      {digits(73.5, "27")}
+      {lens(25.5)}
+      {lens(74.5)}
+      {digits(25.5, "20")}
+      {digits(74.5, "27")}
     </svg>
   );
 }
