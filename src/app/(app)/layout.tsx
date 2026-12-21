@@ -8,13 +8,17 @@ import { NotificationPrompt } from "@/components/notification-prompt";
 import { HeaderNavLink } from "@/components/header-nav-link";
 import { ChristmasSnow, SantaBeard, SantaHat } from "@/components/christmas-header-decor";
 import { DocumentViewerProvider } from "@/components/document-viewer";
-import { isChristmasSeason } from "@/lib/seasonal";
+import { NewYearFireworks, PartyBlower, PartyHat, Glasses2027 } from "@/components/new-year-header-decor";
+import { isChristmasSeason, isNewYearSeason } from "@/lib/seasonal";
 import { todayLocalISO } from "@/lib/date-format";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireProfile();
   const { t, locale } = await getTranslator();
-  const christmas = isChristmasSeason(todayLocalISO());
+  const today = todayLocalISO();
+  const christmas = isChristmasSeason(today);
+  const newYear = isNewYearSeason(today);
+  const decorated = christmas || newYear; // both use the same enlarged logo slot
 
   let myBoatName: string | null = null;
 
@@ -41,21 +45,29 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         className="fleet-hero-gradient relative overflow-hidden pt-[env(safe-area-inset-top)] text-fleet-paper print:hidden"
       >
         {christmas && <ChristmasSnow />}
+        {newYear && <NewYearFireworks />}
         <div className="relative mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-4">
-              <div className={`relative shrink-0 ${christmas ? "mt-4 h-12 w-12" : ""}`}>
+              <div className={`relative shrink-0 ${decorated ? "mt-4 h-12 w-12" : ""}`}>
                 <Image
                   src="/mys-logo-white.png"
                   alt=""
                   width={40}
                   height={40}
-                  className={`block object-contain ${christmas ? "h-12 w-12" : "h-9 w-9"}`}
+                  className={`block object-contain ${decorated ? "h-12 w-12" : "h-9 w-9"}`}
                 />
                 {christmas && (
                   <>
                     <SantaBeard />
                     <SantaHat />
+                  </>
+                )}
+                {newYear && (
+                  <>
+                    <PartyHat />
+                    <Glasses2027 />
+                    <PartyBlower />
                   </>
                 )}
               </div>
