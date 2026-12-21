@@ -270,20 +270,20 @@ function GoldStops() {
 export function Glasses2027() {
   const lens = (cx: number) => (
     <g>
-      <circle cx={cx} cy="58" r="22" fill="rgba(8,20,42,0.38)" />
-      <path d={`M${cx - 15.4} ${58 - 8} A17.5 17.5 0 0 1 ${cx - 4} ${58 - 16.8}`} fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="1" strokeLinecap="round" />
-      <circle cx={cx} cy="58" r="22" fill="none" stroke="url(#ny-glasses-gold)" strokeWidth="3.2" />
+      <circle cx={cx} cy="46" r="22" fill="rgba(8,20,42,0.38)" />
+      <path d={`M${cx - 15.4} ${46 - 8} A17.5 17.5 0 0 1 ${cx - 4} ${46 - 16.8}`} fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="1" strokeLinecap="round" />
+      <circle cx={cx} cy="46" r="22" fill="none" stroke="url(#ny-glasses-gold)" strokeWidth="3.2" />
     </g>
   );
   const digits = (cx: number, txt: string) => (
     <text
       x={cx}
-      y="34"
+      y="21"
       textAnchor="middle"
       fontFamily="Didot, 'Bodoni MT', 'Playfair Display', Georgia, serif"
       fontWeight="700"
-      fontSize="31"
-      letterSpacing="0.8"
+      fontSize="42"
+      letterSpacing="1"
       fill="url(#ny-glasses-gold)"
       stroke="rgba(6,16,36,0.9)"
       strokeWidth="1"
@@ -300,8 +300,8 @@ export function Glasses2027() {
         </linearGradient>
       </defs>
       <g fill="none" stroke="url(#ny-glasses-gold)" strokeLinecap="round">
-        <path d="M47 55 Q50 50.5 53 55" strokeWidth="2.6" />
-        <path d="M5 54 L-6 50.5 M95 54 L106 50.5" strokeWidth="2.2" />
+        <path d="M47 43 Q50 38.5 53 43" strokeWidth="2.6" />
+        <path d="M5 42 L-6 38.5 M95 42 L106 38.5" strokeWidth="2.2" />
       </g>
       {lens(25.5)}
       {lens(74.5)}
