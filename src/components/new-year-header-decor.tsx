@@ -310,3 +310,28 @@ export function Glasses2027() {
     </svg>
   );
 }
+
+// A large gold-foil party blower held at the mouth, under the glasses: a
+// mouthpiece and a corrugated foil tube that curves out to the side and ends in
+// a small curl, with soft metallic reflections. Static - it is never "blown".
+export function PartyBlower() {
+  return (
+    <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+      <defs>
+        <linearGradient id="ny-blower-foil" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#f8ecc9" />
+          <stop offset="0.4" stopColor="#d2ae66" />
+          <stop offset="0.7" stopColor="#9a7536" />
+          <stop offset="1" stopColor="#ecd79d" />
+        </linearGradient>
+      </defs>
+      <g transform="translate(48 76) scale(1.6) translate(-48 -68)">
+        <rect x="46.5" y="66" width="9" height="4" rx="1.6" fill="url(#ny-blower-foil)" />
+        <path d="M55 66.6 C66 66.1 76 63.4 86 61.2 L86.8 66.8 C76 68.8 66 70.4 55 70 Z" fill="url(#ny-blower-foil)" />
+        <path d="M57 67.4 C67 66.9 77 64.4 85 62.6" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="0.6" strokeLinecap="round" />
+        <path d="M61 66.4 L61 70 M66.5 66 L66.5 69.8 M72 65.2 L72 69 M77.5 64.2 L77.5 68.2 M83 63.2 L83 67.4" stroke="#7a5c28" strokeWidth="0.4" opacity="0.55" fill="none" />
+        <path d="M86 61.2 C91.5 60 94.4 63.6 91 66" fill="none" stroke="url(#ny-blower-foil)" strokeWidth="1.5" strokeLinecap="round" />
+      </g>
+    </svg>
+  );
+}
