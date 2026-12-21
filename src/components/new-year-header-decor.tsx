@@ -24,7 +24,8 @@ const COLORS = [
 const ZONES = 6; // the bar is cut into zones so bursts cover its whole width
 const DRAG = 0.95; // 1/s: sparks open out gradually, then drift
 const GRAVITY = 13; // px/s^2, gentle
-const MIN_BURST_AGE = 4200; // ms a burst must have lived before the next rocket leaves
+const MAX_ACTIVE = 2; // fireworks in the air at once (rocket climbing or burst still bright)
+const ACTIVE_BURST_MS = 3200; // a burst counts as "active" for this long after it opens
 
 type Spark = {
   x: number;
@@ -151,12 +152,12 @@ export function NewYearFireworks() {
       last = now;
       if (!visible) return;
 
-      // One firework at a time: the next rocket leaves only when none is
-      // climbing and the previous burst has almost dissolved.
-      const busy = fireworks.some((f) => f.rocket || (f.burstAt > 0 && now - f.burstAt < MIN_BURST_AGE));
-      if (!busy && now >= nextLaunch) {
+      // Up to two fireworks at once, but never launched together: a new rocket
+      // leaves after a pause, so each one starts a little after the other.
+      const active = fireworks.filter((f) => f.rocket || (f.burstAt > 0 && now - f.burstAt < ACTIVE_BURST_MS)).length;
+      if (active < MAX_ACTIVE && now >= nextLaunch) {
         launch();
-        nextLaunch = now + rand(500, 1200);
+        nextLaunch = now + rand(1300, 2100);
       }
 
       ctx.clearRect(0, 0, width, height);
@@ -264,8 +265,8 @@ function GoldStops() {
   );
 }
 
-// A small midnight-navy cone with champagne-gold trim, sitting on the top of
-// the logo circle at a slight angle (tangent to the circle, about 15 degrees).
+// A midnight-navy cone with bold champagne-gold trim, sitting on the top
+// right of the logo circle at a slight angle (tangent to the circle).
 export function PartyHat() {
   return (
     <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
@@ -274,55 +275,59 @@ export function PartyHat() {
           <GoldStops />
         </linearGradient>
         <linearGradient id="ny-hat-body" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#14284a" />
-          <stop offset="0.45" stopColor="#0a1730" />
-          <stop offset="1" stopColor="#050c1c" />
+          <stop offset="0" stopColor="#24437a" />
+          <stop offset="0.5" stopColor="#10264b" />
+          <stop offset="1" stopColor="#081330" />
         </linearGradient>
         <radialGradient id="ny-hat-pom" cx="0.35" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="#fbf1d3" />
-          <stop offset="0.55" stopColor="#d2ad66" />
+          <stop offset="0" stopColor="#fff6dc" />
+          <stop offset="0.5" stopColor="#dbb86e" />
           <stop offset="1" stopColor="#8f6e33" />
         </radialGradient>
       </defs>
-      <g transform="rotate(15 64 8)">
-        <path d="M49 9 L64 -30 L79 9 Q64 14 49 9 Z" fill="url(#ny-hat-body)" stroke="url(#ny-hat-gold)" strokeWidth="0.7" strokeLinejoin="round" />
-        <path d="M49.6 7.6 Q64 12.6 78.4 7.6 L79 9 Q64 14 49 9 Z" fill="url(#ny-hat-gold)" />
-        <path d="M64 -27 L56.5 7.6 M64 -27 L71.5 7.6" stroke="url(#ny-hat-gold)" strokeWidth="0.35" opacity="0.55" fill="none" />
-        <path d="M58.6 -12 Q64 -9.6 69.4 -12" stroke="url(#ny-hat-gold)" strokeWidth="0.4" opacity="0.55" fill="none" />
-        <circle cx="64" cy="-30.5" r="2.6" fill="url(#ny-hat-pom)" />
+      <g transform="translate(4 -5) rotate(16 72 10)">
+        <path d="M53 11 L72 -40 L91 11 Q72 17 53 11 Z" fill="url(#ny-hat-body)" stroke="url(#ny-hat-gold)" strokeWidth="1.3" strokeLinejoin="round" />
+        {/* gold band at the base */}
+        <path d="M53.8 8.6 Q72 14.6 90.2 8.6 L91 11 Q72 17 53 11 Z" fill="url(#ny-hat-gold)" />
+        {/* two fine gold diagonal bands */}
+        <path d="M62.6 -14.5 Q72 -11 81.4 -14.5 M58 -2 Q72 2.5 86 -2" stroke="url(#ny-hat-gold)" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+        {/* tiny gold stars */}
+        <path d="M72 -27 l1 2.4 2.5 .2 -1.9 1.6 .6 2.5 -2.2 -1.4 -2.2 1.4 .6 -2.5 -1.9 -1.6 2.5 -.2 z" fill="url(#ny-hat-gold)" />
+        <circle cx="66" cy="3.5" r="0.9" fill="#f4e1ac" />
+        <circle cx="78.5" cy="4.5" r="0.9" fill="#f4e1ac" />
+        <circle cx="72" cy="-41.5" r="4" fill="url(#ny-hat-pom)" />
       </g>
     </svg>
   );
 }
 
-// Fine round frames in champagne gold, lenses of lightly smoked glass with a
-// hairline reflection, and the year worked into the glasses themselves:
-// "20" in the left lens, "27" in the right one, in thin gold lettering.
+// Champagne-gold round glasses, large enough to be the focal accessory: a
+// substantial gold frame, lightly smoked lenses with a hairline reflection, and
+// the year standing above them - "20" over the left lens, "27" over the right.
 export function Glasses2027() {
-  const lens = (cx: number, txt: string) => (
+  const lens = (cx: number) => (
     <g>
-      <circle cx={cx} cy="46" r="15" fill="rgba(8,20,42,0.5)" />
-      <path
-        d={`M${cx - 10.5} ${46 - 6} A12 12 0 0 1 ${cx - 3} ${46 - 11.2}`}
-        fill="none"
-        stroke="rgba(255,255,255,0.55)"
-        strokeWidth="0.7"
-        strokeLinecap="round"
-      />
-      <text
-        x={cx}
-        y="50.6"
-        textAnchor="middle"
-        fontFamily="Didot, 'Bodoni MT', 'Playfair Display', Georgia, serif"
-        fontWeight="400"
-        fontSize="13.5"
-        letterSpacing="0.6"
-        fill="url(#ny-glasses-gold)"
-      >
-        {txt}
-      </text>
-      <circle cx={cx} cy="46" r="15" fill="none" stroke="url(#ny-glasses-gold)" strokeWidth="1.3" />
+      <circle cx={cx} cy="53" r="18" fill="rgba(8,20,42,0.38)" />
+      <path d={`M${cx - 12.5} ${53 - 6} A14 14 0 0 1 ${cx - 4} ${53 - 13.2}`} fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="1" strokeLinecap="round" />
+      <circle cx={cx} cy="53" r="18" fill="none" stroke="url(#ny-glasses-gold)" strokeWidth="2.6" />
     </g>
+  );
+  const digits = (cx: number, txt: string) => (
+    <text
+      x={cx}
+      y="31.5"
+      textAnchor="middle"
+      fontFamily="Didot, 'Bodoni MT', 'Playfair Display', Georgia, serif"
+      fontWeight="700"
+      fontSize="23"
+      letterSpacing="0.8"
+      fill="url(#ny-glasses-gold)"
+      stroke="rgba(6,16,36,0.9)"
+      strokeWidth="0.9"
+      paintOrder="stroke"
+    >
+      {txt}
+    </text>
   );
   return (
     <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
@@ -332,11 +337,13 @@ export function Glasses2027() {
         </linearGradient>
       </defs>
       <g fill="none" stroke="url(#ny-glasses-gold)" strokeLinecap="round">
-        <path d="M46 43.5 Q50 40 54 43.5" strokeWidth="1.2" />
-        <path d="M16 43 L8 40.5 M84 43 L92 40.5" strokeWidth="1" />
+        <path d="M46 50 Q50 45.5 54 50" strokeWidth="2.2" />
+        <path d="M11 50 L1 46.5 M89 50 L99 46.5" strokeWidth="1.8" />
       </g>
-      {lens(31, "20")}
-      {lens(69, "27")}
+      {lens(29)}
+      {lens(71)}
+      {digits(29, "20")}
+      {digits(71, "27")}
     </svg>
   );
 }
@@ -355,20 +362,13 @@ export function PartyBlower() {
           <stop offset="1" stopColor="#e9d196" />
         </linearGradient>
       </defs>
-      <rect x="48.5" y="66.2" width="8" height="3.4" rx="1.4" fill="url(#ny-blower-foil)" />
-      <path
-        d="M56 66.8 C66 66.3 76 63.6 86 61.6 L86.6 66.4 C76 68.4 66 70 56 69.6 Z"
-        fill="url(#ny-blower-foil)"
-      />
-      <path d="M57 67.5 C67 67 77 64.6 85 63" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="0.5" strokeLinecap="round" />
-      <path
-        d="M62 66.6 L62 69.8 M67.5 66.2 L67.5 69.5 M73 65.4 L73 68.8 M78.5 64.4 L78.5 67.9"
-        stroke="#7a5c28"
-        strokeWidth="0.35"
-        opacity="0.5"
-        fill="none"
-      />
-      <path d="M86 61.6 C90.4 60.6 92.6 63.4 90 65.2" fill="none" stroke="url(#ny-blower-foil)" strokeWidth="1" strokeLinecap="round" />
+      <g transform="translate(50 79) scale(1.2) translate(-50 -68)">
+        <rect x="48.5" y="66.2" width="8" height="3.4" rx="1.4" fill="url(#ny-blower-foil)" />
+        <path d="M56 66.8 C66 66.3 76 63.6 86 61.6 L86.6 66.4 C76 68.4 66 70 56 69.6 Z" fill="url(#ny-blower-foil)" />
+        <path d="M57 67.5 C67 67 77 64.6 85 63" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="0.5" strokeLinecap="round" />
+        <path d="M62 66.6 L62 69.8 M67.5 66.2 L67.5 69.5 M73 65.4 L73 68.8 M78.5 64.4 L78.5 67.9" stroke="#7a5c28" strokeWidth="0.35" opacity="0.5" fill="none" />
+        <path d="M86 61.6 C90.4 60.6 92.6 63.4 90 65.2" fill="none" stroke="url(#ny-blower-foil)" strokeWidth="1" strokeLinecap="round" />
+      </g>
     </svg>
   );
 }
