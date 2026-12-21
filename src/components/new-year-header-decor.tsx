@@ -191,15 +191,17 @@ export function NewYearFireworks() {
 const OUTLINE = "#19365c";
 
 export function PartyHat() {
+  // Upright gold-and-silver cone sitting on the top of the logo circle.
   return (
     <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-      <g transform="rotate(14 50 50)" strokeLinejoin="round" strokeLinecap="round">
-        <path d="M30 22 L52 -42 L74 22 Z" fill="#ff4fa3" stroke={OUTLINE} strokeWidth="2.5" />
-        <path d="M41 -9 L59 -9 L63 3 L37 3 Z" fill="#ffe600" />
-        <path d="M34 11 L70 11 L74 22 L30 22 Z" fill="#19e3d0" />
-        <path d="M45 -26 L55 -26 L59 -9 L41 -9 Z" fill="#a855f7" />
-        <path d="M30 22 L52 -42 L74 22 Z" fill="none" stroke={OUTLINE} strokeWidth="2.5" />
-        <circle cx="52" cy="-43" r="8" fill="#ffc83a" stroke={OUTLINE} strokeWidth="2.5" />
+      <g strokeLinejoin="round" strokeLinecap="round">
+        <path d="M18 16 L50 -52 L82 16 Z" fill="#ffc83a" />
+        <path d="M43 -36 L57 -36 L62 -25 L38 -25 Z" fill="#e6ebf2" />
+        <path d="M32 -9 L68 -9 L73 1 L27 1 Z" fill="#e6ebf2" />
+        <path d="M22 6 L78 6 L82 16 L18 16 Z" fill="#e6ebf2" />
+        <path d="M18 16 L50 -52 L82 16 Z" fill="none" stroke={OUTLINE} strokeWidth="2.5" />
+        <path d="M16 16 L84 16" stroke={OUTLINE} strokeWidth="3.5" />
+        <circle cx="50" cy="-54" r="8" fill="#ffd95a" stroke={OUTLINE} strokeWidth="2.5" />
       </g>
     </svg>
   );
@@ -230,30 +232,31 @@ export function Glasses2027() {
   };
   return (
     <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-      <g transform="translate(-4 28)">
+      <g transform="translate(8.5 30) scale(0.85)">
         <path d="M-2 8 L-8 4 M108 8 L114 4" stroke={OUTLINE} strokeWidth="3" strokeLinecap="round" />
         <path d="M44 12 L56 12" stroke={OUTLINE} strokeWidth="6" strokeLinecap="round" />
         <path d="M44 12 L56 12" stroke="#ffc83a" strokeWidth="3" strokeLinecap="round" />
-        {digit("2", 0, "#ff2d3d")}
-        {digit("0", 24, "#ffe600")}
-        {digit("2", 58, "#22e05a")}
-        {digit("7", 82, "#2f6bff")}
+        {digit("2", 0, "#ffc83a")}
+        {digit("0", 24, "#e6ebf2")}
+        {digit("2", 58, "#ffc83a")}
+        {digit("7", 82, "#e6ebf2")}
       </g>
     </svg>
   );
 }
 
-// Party blower held in the mouth, pointing out to the side: a mouthpiece, a
-// coiled striped tube and a fringed tip. Static - it is never "blown".
+// Party horn held in the mouth, pointing out to the side: a gold cone that
+// flares to a wide bell, with silver bands. Static - it is never "blown".
 export function PartyBlower() {
   return (
     <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-      <g strokeLinecap="round" strokeLinejoin="round">
-        <path d="M50 66 L60 66" stroke={OUTLINE} strokeWidth="6" />
-        <path d="M50 66 L60 66" stroke="#ff2d3d" strokeWidth="3" />
-        <path d="M60 66 C74 66 78 58 90 60 C102 62 104 76 94 80 C86 83 80 76 86 71" stroke={OUTLINE} strokeWidth="7" fill="none" />
-        <path d="M60 66 C74 66 78 58 90 60 C102 62 104 76 94 80 C86 83 80 76 86 71" stroke="#ff8a00" strokeWidth="4" fill="none" />
-        <path d="M70 64 L72 58 M80 61 L82 55 M93 63 L99 60" stroke="#19e3d0" strokeWidth="2" fill="none" />
+      <g strokeLinejoin="round" strokeLinecap="round">
+        <path d="M50 62 L106 44 L112 80 Z" fill="#ffc83a" stroke={OUTLINE} strokeWidth="3" />
+        <path d="M70 56 L76 74 L84 71 L80 53 Z" fill="#e6ebf2" />
+        <path d="M92 50 L97 79 L104 77 L99 47 Z" fill="#e6ebf2" />
+        <path d="M106 44 L112 80" stroke={OUTLINE} strokeWidth="3.5" />
+        <path d="M50 62 L106 44 L112 80 Z" fill="none" stroke={OUTLINE} strokeWidth="3" />
+        <circle cx="50" cy="62" r="3.5" fill="#e6ebf2" stroke={OUTLINE} strokeWidth="2" />
       </g>
     </svg>
   );
