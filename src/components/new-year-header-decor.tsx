@@ -210,56 +210,55 @@ export function NewYearFireworks() {
 // accessories readable against the white logo lines.
 const OUTLINE = "#19365c";
 
-export function PartyHat() {
-  // Upright gold-and-silver cone sitting on the top of the logo circle.
+// Real glasses with "2027" written on the lenses: two round gold frames joined
+// by a bridge, with temples at the sides and the digits in silver.
+export function Glasses2027() {
+  const lens = (cx: number, text: string) => (
+    <g>
+      <circle cx={cx} cy="40" r="18" fill="rgba(255,255,255,0.22)" stroke={OUTLINE} strokeWidth="8" />
+      <circle cx={cx} cy="40" r="18" fill="none" stroke="#ffc83a" strokeWidth="4.5" />
+      <text
+        x={cx}
+        y="47"
+        textAnchor="middle"
+        fontFamily="Arial, Helvetica, sans-serif"
+        fontWeight="900"
+        fontSize="21"
+        fill="#f1f4f9"
+        stroke={OUTLINE}
+        strokeWidth="3"
+        paintOrder="stroke"
+      >
+        {text}
+      </text>
+    </g>
+  );
   return (
     <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-      <g strokeLinejoin="round" strokeLinecap="round">
-        <path d="M18 16 L50 -52 L82 16 Z" fill="#ffc83a" />
-        <path d="M43 -36 L57 -36 L62 -25 L38 -25 Z" fill="#e6ebf2" />
-        <path d="M32 -9 L68 -9 L73 1 L27 1 Z" fill="#e6ebf2" />
-        <path d="M22 6 L78 6 L82 16 L18 16 Z" fill="#e6ebf2" />
-        <path d="M18 16 L50 -52 L82 16 Z" fill="none" stroke={OUTLINE} strokeWidth="2.5" />
-        <path d="M16 16 L84 16" stroke={OUTLINE} strokeWidth="3.5" />
-        <circle cx="50" cy="-54" r="8" fill="#ffd95a" stroke={OUTLINE} strokeWidth="2.5" />
+      <g strokeLinecap="round">
+        <path d="M11 36 L0 32 M89 36 L100 32" stroke={OUTLINE} strokeWidth="5" />
+        <path d="M11 36 L0 32 M89 36 L100 32" stroke="#ffc83a" strokeWidth="2.5" />
+        <path d="M46 38 Q50 34 54 38" fill="none" stroke={OUTLINE} strokeWidth="6" />
+        <path d="M46 38 Q50 34 54 38" fill="none" stroke="#ffc83a" strokeWidth="3" />
       </g>
+      {lens(29, "20")}
+      {lens(71, "27")}
     </svg>
   );
 }
 
-// Oversized glasses: the lenses ARE the digits 2-0-2-7, stroked thick with a
-// bridge between the middle two and temples at the sides.
-export function Glasses2027() {
-  const digit = (d: string, x: number, color: string) => {
-    const common = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const;
-    const path =
-      d === "2" ? "M1 6 C1 -2 15 -2 15 6 C15 12 1 16 1 24 L15 24" : d === "7" ? "M1 1 L15 1 L6 24" : null;
-    return (
-      <g transform={`translate(${x} 0)`}>
-        {path ? (
-          <>
-            <path d={path} stroke={OUTLINE} strokeWidth="9" {...common} />
-            <path d={path} stroke={color} strokeWidth="5.5" {...common} />
-          </>
-        ) : (
-          <>
-            <ellipse cx="8" cy="12.5" rx="7" ry="11.5" stroke={OUTLINE} strokeWidth="9" fill="rgba(255,255,255,0.35)" />
-            <ellipse cx="8" cy="12.5" rx="7" ry="11.5" stroke={color} strokeWidth="5.5" fill="none" />
-          </>
-        )}
-      </g>
-    );
-  };
+// Party blower held in the mouth: a straight gold-and-silver striped tube that
+// ends in a rolled-up coil. Static - it is never "blown".
+export function PartyBlower() {
+  const d = "M52 66 L78 66 C94 66 99 52 90 46 C83 41 73 47 77 55 C80 60 87 58 85 53";
   return (
     <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-      <g transform="translate(8.5 30) scale(0.85)">
-        <path d="M-2 8 L-8 4 M108 8 L114 4" stroke={OUTLINE} strokeWidth="3" strokeLinecap="round" />
-        <path d="M44 12 L56 12" stroke={OUTLINE} strokeWidth="6" strokeLinecap="round" />
-        <path d="M44 12 L56 12" stroke="#ffc83a" strokeWidth="3" strokeLinecap="round" />
-        {digit("2", 0, "#ffc83a")}
-        {digit("0", 24, "#e6ebf2")}
-        {digit("2", 58, "#ffc83a")}
-        {digit("7", 82, "#e6ebf2")}
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path d={d} stroke={OUTLINE} strokeWidth="10" />
+        <path d={d} stroke="#ffc83a" strokeWidth="6.5" />
+        <path d={d} stroke="#f1f4f9" strokeWidth="6.5" strokeDasharray="4 6" />
+        <path d="M52 66 L58 66" stroke={OUTLINE} strokeWidth="10" />
+        <path d="M52 66 L58 66" stroke="#f1f4f9" strokeWidth="6.5" />
       </g>
     </svg>
   );
