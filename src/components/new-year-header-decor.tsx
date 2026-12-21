@@ -210,7 +210,7 @@ export function NewYearFireworks() {
 // accessories readable against the white logo lines.
 const OUTLINE = "#19365c";
 
-// Real glasses with "20" and "27" sitting on top of the two lenses: two round gold frames joined
+// Real glasses with "20" and "27" curved over the top of the two lenses: two round gold frames joined
 // by a bridge, with temples at the sides, and the digits in silver on top.
 export function Glasses2027() {
   const lens = (cx: number) => (
@@ -229,33 +229,35 @@ export function Glasses2027() {
       </g>
       {lens(29)}
       {lens(71)}
+      <path id="ny-arc-left" d="M4 46 A25 25 0 0 1 54 46" fill="none" />
       <text
-        x="29"
-        y="27"
-        textAnchor="middle"
         fontFamily="Arial, Helvetica, sans-serif"
         fontWeight="900"
-        fontSize="30"
+        fontSize="36"
         fill="#f1f4f9"
         stroke={OUTLINE}
-        strokeWidth="5"
+        strokeWidth="5.5"
         paintOrder="stroke"
+        textAnchor="middle"
       >
-        20
+        <textPath href="#ny-arc-left" startOffset="50%">
+          20
+        </textPath>
       </text>
+      <path id="ny-arc-right" d="M46 46 A25 25 0 0 1 96 46" fill="none" />
       <text
-        x="71"
-        y="27"
-        textAnchor="middle"
         fontFamily="Arial, Helvetica, sans-serif"
         fontWeight="900"
-        fontSize="30"
+        fontSize="36"
         fill="#f1f4f9"
         stroke={OUTLINE}
-        strokeWidth="5"
+        strokeWidth="5.5"
         paintOrder="stroke"
+        textAnchor="middle"
       >
-        27
+        <textPath href="#ny-arc-right" startOffset="50%">
+          27
+        </textPath>
       </text>
     </svg>
   );
