@@ -7,6 +7,9 @@ import Image from "next/image";
 import { Camera, ImageOff, Package, Pencil, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExportMenu } from "@/components/export-menu";
+import { downloadXlsx } from "@/lib/xlsx-export";
+import { downloadPdf } from "@/lib/pdf-export";
+import { LOCALE_INFO } from "@/lib/i18n/constants";
 import {
   createInventoryItem,
   createInventoryUploadUrl,
@@ -383,13 +386,19 @@ export function BoatInventoryManager({
     items: items.filter((i) => i.category === category).sort((a, b) => a.description.localeCompare(b.description)),
   })).filter((g) => g.items.length > 0);
 
+  // Same full manifest as the printed sheet (never the search-filtered view).
+  const exportHeader = [t("description"), t("category"), t("inv_quantity_label")];
+  const exportRows = () => printGroups.flatMap((g) => g.items.map((i) => [i.description, categoryLabels[g.category], String(i.quantity)]));
+  const exportExcel = () => downloadXlsx("inventory.xlsx", exportHeader, exportRows());
+  const exportPdf = () => downloadPdf(t("inv_title"), exportHeader, exportRows(), LOCALE_INFO[locale].dir);
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <h1 className="font-brand text-2xl font-light tracking-wide text-fleet-navy">{t("inv_title")}</h1>
         <div className="flex items-center gap-2">
           {items.length > 0 && (
-            <ExportMenu locale={locale} onPrint={() => window.print()} />
+            <ExportMenu locale={locale} onExcel={exportExcel} onPdf={exportPdf} onPrint={() => window.print()} />
           )}
           {canAdd && (
             <Button type="button" variant="primary" onClick={startNew}>
