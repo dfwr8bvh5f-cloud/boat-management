@@ -12,10 +12,10 @@ const SEASON_START = "2026-12-01";
 const SEASON_END = "2027-01-06";
 
 // New Year's Eve show: replaces the Christmas decorations from 31 Dec 2026
-// 00:00 (Athens) through 7 Jan 2027 inclusive, and the original design returns
-// on 8 Jan 00:00. Same Athens calendar date as above.
+// 00:00 (Athens) through 6 Jan 2027 inclusive, and the original design returns
+// on 7 Jan 00:00. Same Athens calendar date as above.
 const NEW_YEAR_START = "2026-12-31";
-const NEW_YEAR_END = "2027-01-07";
+const NEW_YEAR_END = "2027-01-06";
 
 // todayISO is a YYYY-MM-DD string (todayLocalISO()), so plain string
 // comparison orders it correctly.
