@@ -64,21 +64,28 @@ async function runWithConcurrencyLimit<T, R>(items: T[], limit: number, fn: (ite
 // returns, so a thrown (transient) error here is never frozen into the
 // cache; the very next request for that same path gets a fresh attempt
 // instead of being stuck showing "no photo" for the rest of the window.
-const cachedSignedUrl = unstable_cache(
-  async (bucket: string, path: string, transform?: Transform) => {
-    const supabase = createAdminClient();
-    const { data, error } = await supabase.storage
-      .from(bucket)
-      .createSignedUrl(path, SIGNED_URL_EXPIRES_IN, transform ? { transform } : undefined);
-    if (error) {
-      console.error("getCachedSignedUrl: createSignedUrl failed", { bucket, path, error });
-      throw error;
-    }
-    return data.signedUrl;
-  },
-  ["signed-url"],
-  { revalidate: SIGNED_URL_CACHE_SECONDS }
-);
+async function signFresh(bucket: string, path: string, transform?: Transform): Promise<{ url: string; signedAt: number }> {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase.storage
+    .from(bucket)
+    .createSignedUrl(path, SIGNED_URL_EXPIRES_IN, transform ? { transform } : undefined);
+  if (error) {
+    console.error("getCachedSignedUrl: createSignedUrl failed", { bucket, path, error });
+    throw error;
+  }
+  return { url: data.signedUrl, signedAt: Date.now() };
+}
+
+const cachedSignedUrl = unstable_cache(signFresh, ["signed-url"], { revalidate: SIGNED_URL_CACHE_SECONDS });
+
+// unstable_cache is stale-while-revalidate: once the revalidate window has
+// passed it still returns the OLD entry (and refreshes it in the background),
+// so a receipt nobody opened for a few days was served with a token that had
+// already expired ("InvalidJWT / exp claim timestamp check failed"). The
+// signing time is stored with the value; an entry older than this is never
+// trusted and is re-signed on the spot instead. Must stay well below
+// SIGNED_URL_EXPIRES_IN.
+const SIGNED_URL_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 // A single path's failure (missing file, transient rate limit) never
 // blocks the rest of the batch - caught per-path, logged, and left out of
@@ -86,7 +93,9 @@ const cachedSignedUrl = unstable_cache(
 // in only for that one file instead of the whole page erroring out.
 async function safeSignedUrl(bucket: string, path: string, transform?: Transform): Promise<string | null> {
   try {
-    return await cachedSignedUrl(bucket, path, transform);
+    const cached = await cachedSignedUrl(bucket, path, transform);
+    if (Date.now() - cached.signedAt <= SIGNED_URL_MAX_AGE_MS) return cached.url;
+    return (await signFresh(bucket, path, transform)).url;
   } catch {
     return null;
   }
