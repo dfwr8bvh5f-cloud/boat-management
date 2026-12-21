@@ -27,6 +27,9 @@ type Rocket = { x: number; y: number; targetY: number; vy: number; trail: { x: n
 type Spark = { x: number; y: number; vx: number; vy: number; life: number; decay: number; size: number };
 type Show = { color: string; rocket: Rocket | null; sparks: Spark[] };
 
+// Exponential drag rate (1/s) on the sparks: they open out fast, then drift.
+const DRAG = 2.2;
+
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
 export function NewYearFireworks() {
@@ -71,24 +74,26 @@ export function NewYearFireworks() {
       fireworks.push({
         color: COLORS[colorIdx],
         sparks: [],
-        rocket: { x, y: height + 4, targetY: rand(height * 0.18, height * 0.6), vy: -rand(height * 0.9, height * 1.3), trail: [] },
+        rocket: { x, y: height + 4, targetY: rand(height * 0.28, height * 0.55), vy: -rand(height * 0.5, height * 0.65), trail: [] },
       });
     };
 
     const explode = (fw: Show, x: number, y: number) => {
-      const radius = rand(Math.min(height * 0.35, 60), Math.min(height * 0.85, 130)); // burst size
-      const count = width < 520 ? 38 : 56;
+      // Big, soft bursts: reach is the distance the sparks travel before drag
+      // stops them (speed / drag rate), so it scales with the header height.
+      const radius = rand(height * 0.75, height * 1.15);
+      const count = width < 520 ? 60 : 90;
       for (let i = 0; i < count; i++) {
         const angle = (i / count) * Math.PI * 2 + rand(-0.08, 0.08);
-        const speed = radius * rand(0.45, 1) * 1.1;
+        const speed = radius * DRAG * rand(0.55, 1);
         fw.sparks.push({
           x,
           y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           life: 1,
-          decay: rand(0.55, 0.85),
-          size: rand(1.4, 2.4),
+          decay: rand(0.3, 0.42), // 2.5-3.5s of slow fading
+          size: rand(1.3, 2.1),
         });
       }
     };
@@ -104,7 +109,7 @@ export function NewYearFireworks() {
       const inFlight = fireworks.some((f) => f.rocket);
       if (!inFlight && now >= nextLaunch) {
         launch();
-        nextLaunch = now + rand(450, 1100);
+        nextLaunch = now + rand(900, 1700);
       }
 
       ctx.clearRect(0, 0, width, height);
@@ -119,7 +124,7 @@ export function NewYearFireworks() {
         const r = fw.rocket;
         if (r) {
           r.trail.push({ x: r.x, y: r.y });
-          if (r.trail.length > 12) r.trail.shift();
+          if (r.trail.length > 26) r.trail.shift();
           r.y += r.vy * dt;
           r.x += Math.sin(r.y * 0.15) * 0.15;
           // Glowing trail: older points are smaller and fainter.
@@ -151,8 +156,9 @@ export function NewYearFireworks() {
         ctx.shadowBlur = 6;
         for (let s = fw.sparks.length - 1; s >= 0; s--) {
           const p = fw.sparks[s];
-          p.vx *= 0.965;
-          p.vy = p.vy * 0.965 + 38 * dt; // slow drag, gentle gravity
+          const drag = Math.exp(-DRAG * dt);
+          p.vx *= drag;
+          p.vy = p.vy * drag + 22 * dt; // drag plus a gentle fall
           p.x += p.vx * dt;
           p.y += p.vy * dt;
           p.life -= p.decay * dt;
@@ -161,9 +167,11 @@ export function NewYearFireworks() {
             continue;
           }
           ctx.globalAlpha = p.life * p.life;
+          ctx.lineWidth = p.size * (0.5 + p.life * 0.5);
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size * (0.5 + p.life * 0.5), 0, Math.PI * 2);
-          ctx.fill();
+          ctx.moveTo(p.x - p.vx * 0.05, p.y - p.vy * 0.05);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
         }
         ctx.globalAlpha = 1;
 
