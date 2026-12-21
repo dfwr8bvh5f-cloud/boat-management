@@ -1,35 +1,46 @@
 "use client";
 
 // New Year's Eve header decoration (see src/lib/seasonal.ts for when it shows):
-// a canvas fireworks show filling the blue header, plus a static party hat,
-// "2027" glasses and party blower on the logo. Purely decorative - hidden from
-// assistive tech, never captures clicks, clipped to the header, and the show
-// does not run for people who asked for reduced motion.
+// a slow, fine-particle fireworks display over the blue header, plus a small,
+// static set of champagne-gold accessories on the logo (party hat, 2027
+// glasses, foil party blower). Purely decorative - hidden from assistive tech,
+// never captures clicks, clipped to the header, and the display does not run
+// for people who asked for reduced motion.
 
 import { useEffect, useRef } from "react";
 
-// One solid colour per firework - rocket, trail, burst and fading sparks all
-// share it.
+// One colour per firework: rocket, trail, burst and dissolving sparks all
+// share it. Soft, jewel-like tones - nothing neon.
 const COLORS = [
-  "#ff2d3d", // red
-  "#ff4fa3", // pink
-  "#a855f7", // purple
-  "#2f6bff", // electric blue
-  "#22e05a", // green
-  "#ffe600", // yellow
-  "#ff8a00", // orange
-  "#19e3d0", // turquoise
-  "#ffc83a", // gold
-  "#e6ebf2", // silver
+  "#ecd29a", // champagne gold
+  "#dfe5ec", // platinum silver
+  "#e8a99c", // rose gold
+  "#3fb98a", // emerald
+  "#5b8def", // sapphire
+  "#c24a66", // burgundy
+  "#a891e6", // soft violet
 ];
 
-type Rocket = { x: number; y: number; targetY: number; vy: number; trail: { x: number; y: number }[] };
-type Spark = { x: number; y: number; vx: number; vy: number; life: number; decay: number; size: number };
-type Show = { color: string; rocket: Rocket | null; sparks: Spark[] };
+const ZONES = 6; // the bar is cut into zones so bursts cover its whole width
+const DRAG = 0.95; // 1/s: sparks open out gradually, then drift
+const GRAVITY = 13; // px/s^2, gentle
+const MIN_BURST_AGE = 4200; // ms a burst must have lived before the next rocket leaves
 
-// Exponential drag rate (1/s) on the sparks: they open out fast, then drift.
-const DRAG = 1.6;
-const ZONES = 6;
+type Spark = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  decay: number;
+  drag: number;
+  size: number;
+  streak: boolean; // burst spark with a short fine tail vs. trail dust
+  phase: number;
+  freq: number;
+};
+type Rocket = { x: number; y: number; startY: number; targetY: number; speed: number; seed: number };
+type Show = { color: string; rocket: Rocket | null; sparks: Spark[]; burstAt: number };
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
@@ -44,9 +55,8 @@ export function NewYearFireworks() {
 
     let width = 0;
     let height = 0;
-    let dpr = 1;
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = canvas.clientWidth;
       height = canvas.clientHeight;
       canvas.width = Math.round(width * dpr);
@@ -58,9 +68,10 @@ export function NewYearFireworks() {
     ro.observe(canvas);
 
     const fireworks: Show[] = [];
-    let colorIdx = Math.floor(Math.random() * COLORS.length);
+    let colorQueue: string[] = [];
     let zoneQueue: number[] = [];
-    let nextLaunch = 0; // ms timestamp of the next launch
+    let lastColor = "";
+    let nextLaunch = 0;
     let rafId = 0;
     let last = 0;
     let visible = true;
@@ -69,45 +80,69 @@ export function NewYearFireworks() {
     });
     io.observe(canvas);
 
-    // Launch one firework: random position, height and size, next colour.
-    const launch = () => {
-      colorIdx = (colorIdx + 1 + Math.floor(Math.random() * 3)) % COLORS.length;
-      // Spread over the whole bar: the width is cut into zones that are used
-      // in a shuffled order, so every part of the header gets its turn.
-      if (zoneQueue.length === 0) {
-        zoneQueue = Array.from({ length: ZONES }, (_, i) => i);
-        for (let i = zoneQueue.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [zoneQueue[i], zoneQueue[j]] = [zoneQueue[j], zoneQueue[i]];
-        }
+    const shuffled = <T,>(items: T[]): T[] => {
+      const a = [...items];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
       }
+      return a;
+    };
+
+    const launch = () => {
+      // Colours and horizontal zones each go through a shuffled pass, so the
+      // palette alternates and the whole width of the bar gets its turn.
+      if (colorQueue.length === 0) {
+        colorQueue = shuffled(COLORS);
+        if (colorQueue[colorQueue.length - 1] === lastColor) colorQueue.reverse();
+      }
+      const color = colorQueue.pop() as string;
+      lastColor = color;
+      if (zoneQueue.length === 0) zoneQueue = shuffled(Array.from({ length: ZONES }, (_, i) => i));
       const zone = zoneQueue.pop() as number;
-      const x = (zone + rand(0.15, 0.85)) * (width / ZONES);
       fireworks.push({
-        color: COLORS[colorIdx],
+        color,
         sparks: [],
-        rocket: { x, y: height + 4, targetY: rand(height * 0.28, height * 0.55), vy: -rand(height * 0.32, height * 0.42), trail: [] },
+        burstAt: 0,
+        rocket: {
+          x: (zone + rand(0.15, 0.85)) * (width / ZONES),
+          y: height + 4,
+          startY: height + 4,
+          targetY: rand(height * 0.3, height * 0.5),
+          speed: height * rand(0.5, 0.6),
+          seed: rand(0, 6.28),
+        },
       });
     };
 
-    const explode = (fw: Show, x: number, y: number) => {
-      // Big, soft bursts: reach is the distance the sparks travel before drag
-      // stops them (speed / drag rate), so it scales with the header height.
-      const radius = rand(height * 0.85, height * 1.3);
-      const count = width < 520 ? 60 : 90;
+    // A rounded chrysanthemum: hundreds of fine sparks thrown in every direction
+    // of a sphere (seen from the side), so the burst is dense and ball-like.
+    // Each spark has its own drag, so the burst opens out unevenly and softly.
+    const explode = (fw: Show, x: number, y: number, now: number) => {
+      const reach = rand(height * 0.85, height * 1.2);
+      const count = width < 520 ? 190 : 320;
       for (let i = 0; i < count; i++) {
-        const angle = (i / count) * Math.PI * 2 + rand(-0.08, 0.08);
-        const speed = radius * DRAG * rand(0.55, 1);
+        const angle = rand(0, Math.PI * 2);
+        const z = rand(-1, 1);
+        const shell = i % 4 !== 0; // most sparks on the outer shell, some inside
+        const radial = Math.sqrt(1 - z * z) * (shell ? rand(0.9, 1) : rand(0.3, 0.85));
+        const drag = DRAG * rand(0.85, 1.2);
+        const speed = reach * drag * radial;
         fw.sparks.push({
           x,
           y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           life: 1,
-          decay: rand(0.2, 0.28), // 3.5-5s of slow fading
-          size: rand(1.3, 2.1),
+          decay: rand(0.17, 0.25), // roughly 4 - 6 s to dissolve
+          drag,
+          size: rand(0.9, 1.4),
+          streak: true,
+          phase: rand(0, 6.28),
+          freq: rand(5, 14),
         });
       }
+      fw.burstAt = now;
     };
 
     const frame = (now: number) => {
@@ -116,61 +151,61 @@ export function NewYearFireworks() {
       last = now;
       if (!visible) return;
 
-      // Fireworks go off one after another: a new rocket leaves only after a
-      // pause, so at most two are ever in the air and never at the same moment.
-      const inFlight = fireworks.filter((f) => f.rocket).length;
-      if (inFlight < 2 && now >= nextLaunch) {
+      // One firework at a time: the next rocket leaves only when none is
+      // climbing and the previous burst has almost dissolved.
+      const busy = fireworks.some((f) => f.rocket || (f.burstAt > 0 && now - f.burstAt < MIN_BURST_AGE));
+      if (!busy && now >= nextLaunch) {
         launch();
-        nextLaunch = now + rand(1500, 2300);
+        nextLaunch = now + rand(500, 1200);
       }
 
       ctx.clearRect(0, 0, width, height);
       ctx.globalCompositeOperation = "lighter";
+      ctx.lineCap = "round";
+      const t = now / 1000;
 
       for (let i = fireworks.length - 1; i >= 0; i--) {
         const fw = fireworks[i];
         ctx.fillStyle = fw.color;
         ctx.strokeStyle = fw.color;
-        ctx.shadowColor = fw.color;
 
         const r = fw.rocket;
         if (r) {
-          r.trail.push({ x: r.x, y: r.y });
-          if (r.trail.length > 26) r.trail.shift();
-          r.y += r.vy * dt;
-          r.x += Math.sin(r.y * 0.15) * 0.15;
-          // Glowing trail: older points are smaller and fainter.
-          ctx.shadowBlur = 8;
-          ctx.lineCap = "round";
-          for (let t = 1; t < r.trail.length; t++) {
-            const k = t / r.trail.length;
-            ctx.globalAlpha = k * 0.7;
-            ctx.lineWidth = 0.8 + k * 1.8;
-            ctx.beginPath();
-            ctx.moveTo(r.trail[t - 1].x, r.trail[t - 1].y);
-            ctx.lineTo(r.trail[t].x, r.trail[t].y);
-            ctx.stroke();
+          // Slow climb that eases off near the top; leaves a fine trail of
+          // tiny sparkling dust behind it.
+          const left = Math.max((r.y - r.targetY) / (r.startY - r.targetY), 0);
+          r.y -= r.speed * (0.3 + 0.7 * left) * dt;
+          r.x += Math.sin(t * 3 + r.seed) * 4 * dt;
+          for (let k = 0; k < 2; k++) {
+            fw.sparks.push({
+              x: r.x + rand(-0.6, 0.6),
+              y: r.y + rand(0, 2),
+              vx: rand(-5, 5),
+              vy: rand(4, 16),
+              life: 1,
+              decay: rand(1.1, 1.8),
+              drag: 1.5,
+              size: rand(0.5, 0.9),
+              streak: false,
+              phase: rand(0, 6.28),
+              freq: rand(14, 28),
+            });
           }
+          ctx.globalAlpha = 0.95;
           ctx.beginPath();
-          ctx.moveTo(r.trail[r.trail.length - 1].x, r.trail[r.trail.length - 1].y);
-          ctx.lineTo(r.x, r.y);
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-          ctx.beginPath();
-          ctx.arc(r.x, r.y, 2.4, 0, Math.PI * 2);
+          ctx.arc(r.x, r.y, 1.1, 0, Math.PI * 2);
           ctx.fill();
           if (r.y <= r.targetY) {
-            explode(fw, r.x, r.y);
+            explode(fw, r.x, r.y, now);
             fw.rocket = null;
           }
         }
 
-        ctx.shadowBlur = 6;
         for (let s = fw.sparks.length - 1; s >= 0; s--) {
           const p = fw.sparks[s];
-          const drag = Math.exp(-DRAG * dt);
+          const drag = Math.exp(-p.drag * dt);
           p.vx *= drag;
-          p.vy = p.vy * drag + 16 * dt; // drag plus a gentle fall
+          p.vy = p.vy * drag + GRAVITY * dt;
           p.x += p.vx * dt;
           p.y += p.vy * dt;
           p.life -= p.decay * dt;
@@ -178,18 +213,25 @@ export function NewYearFireworks() {
             fw.sparks.splice(s, 1);
             continue;
           }
-          ctx.globalAlpha = p.life * p.life;
-          ctx.lineWidth = p.size * (0.5 + p.life * 0.5);
-          ctx.beginPath();
-          ctx.moveTo(p.x - p.vx * 0.05, p.y - p.vy * 0.05);
-          ctx.lineTo(p.x, p.y);
-          ctx.stroke();
+          // Fine twinkle: brightness shimmers, and fades out smoothly.
+          const twinkle = 0.65 + 0.35 * Math.sin(t * p.freq + p.phase);
+          ctx.globalAlpha = Math.pow(p.life, 1.1) * twinkle;
+          if (p.streak) {
+            ctx.lineWidth = p.size;
+            ctx.beginPath();
+            ctx.moveTo(p.x - p.vx * 0.045, p.y - p.vy * 0.045);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * 0.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
         ctx.globalAlpha = 1;
 
         if (!fw.rocket && fw.sparks.length === 0) fireworks.splice(i, 1);
       }
-      ctx.shadowBlur = 0;
       ctx.globalCompositeOperation = "source-over";
     };
     rafId = requestAnimationFrame(frame);
@@ -206,74 +248,127 @@ export function NewYearFireworks() {
 
 // Worn on the logo - all static, drawn in the logo's own 100x100 coordinate
 // space (the overlay covers the logo box exactly, so it scales with the logo)
-// and extending past the box where needed. Navy outlines keep the colourful
-// accessories readable against the white logo lines.
-const OUTLINE = "#19365c";
+// and kept small: hairline metallic strokes in champagne gold, with soft
+// gradients for the reflections, so the original logo stays the focus.
 
-// Party glasses in the style of the 3D-printed "2027" glasses: two round
-// frames, with the year standing on top of them - "20" rising out of the left
-// ring and "27" out of the right - and a small star on the bridge. Gold
-// frames and gold serif digits with a thin navy outline so they read on the logo.
-export function Glasses2027() {
-  const ring = (cx: number) => (
-    <g>
-      <circle cx={cx} cy="53" r="18" fill="rgba(255,255,255,0.18)" stroke={OUTLINE} strokeWidth="8" />
-      <circle cx={cx} cy="53" r="18" fill="none" stroke="#ffc83a" strokeWidth="4.5" />
-    </g>
+// Shared champagne-gold gradient stops (each svg declares its own copy under
+// its own id, since ids are document-wide).
+function GoldStops() {
+  return (
+    <>
+      <stop offset="0" stopColor="#f8ecc9" />
+      <stop offset="0.35" stopColor="#d8b673" />
+      <stop offset="0.65" stopColor="#a98543" />
+      <stop offset="1" stopColor="#f1dca8" />
+    </>
   );
-  const digits = (cx: number, txt: string) => (
-    <text
-      x={cx}
-      y="37"
-      textAnchor="middle"
-      fontFamily="Georgia, 'Times New Roman', serif"
-      fontWeight="900"
-      fontSize="40"
-      fill="#ffc83a"
-      stroke={OUTLINE}
-      strokeWidth="2.5"
-      paintOrder="stroke"
-      strokeLinejoin="round"
-    >
-      {txt}
-    </text>
-  );
+}
+
+// A small midnight-navy cone with champagne-gold trim, sitting on the top of
+// the logo circle at a slight angle (tangent to the circle, about 15 degrees).
+export function PartyHat() {
   return (
     <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-      <g strokeLinecap="round">
-        <path d="M11 49 L1 45 M89 49 L99 45" stroke={OUTLINE} strokeWidth="5" />
-        <path d="M11 49 L1 45 M89 49 L99 45" stroke="#ffc83a" strokeWidth="2.5" />
-        <path d="M46 53 Q50 48 54 53" fill="none" stroke={OUTLINE} strokeWidth="6" />
-        <path d="M46 53 Q50 48 54 53" fill="none" stroke="#ffc83a" strokeWidth="3" />
+      <defs>
+        <linearGradient id="ny-hat-gold" x1="0" y1="0" x2="1" y2="1">
+          <GoldStops />
+        </linearGradient>
+        <linearGradient id="ny-hat-body" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#14284a" />
+          <stop offset="0.45" stopColor="#0a1730" />
+          <stop offset="1" stopColor="#050c1c" />
+        </linearGradient>
+        <radialGradient id="ny-hat-pom" cx="0.35" cy="0.3" r="0.8">
+          <stop offset="0" stopColor="#fbf1d3" />
+          <stop offset="0.55" stopColor="#d2ad66" />
+          <stop offset="1" stopColor="#8f6e33" />
+        </radialGradient>
+      </defs>
+      <g transform="rotate(15 64 8)">
+        <path d="M49 9 L64 -30 L79 9 Q64 14 49 9 Z" fill="url(#ny-hat-body)" stroke="url(#ny-hat-gold)" strokeWidth="0.7" strokeLinejoin="round" />
+        <path d="M49.6 7.6 Q64 12.6 78.4 7.6 L79 9 Q64 14 49 9 Z" fill="url(#ny-hat-gold)" />
+        <path d="M64 -27 L56.5 7.6 M64 -27 L71.5 7.6" stroke="url(#ny-hat-gold)" strokeWidth="0.35" opacity="0.55" fill="none" />
+        <path d="M58.6 -12 Q64 -9.6 69.4 -12" stroke="url(#ny-hat-gold)" strokeWidth="0.4" opacity="0.55" fill="none" />
+        <circle cx="64" cy="-30.5" r="2.6" fill="url(#ny-hat-pom)" />
       </g>
-      {ring(29)}
-      {ring(71)}
-      {digits(28, "20")}
-      {digits(72, "27")}
-      <path
-        d="M50 35 L52 40 L57.5 40.5 L53.3 44 L54.8 49.5 L50 46.6 L45.2 49.5 L46.7 44 L42.5 40.5 L48 40 Z"
-        fill="#ffc83a"
-        stroke={OUTLINE}
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
     </svg>
   );
 }
 
-// Party blower held in the mouth: a straight yellow striped tube that ends in
-// a big rolled-up coil. Static - it is never "blown".
-export function PartyBlower() {
-  const d = "M52 66 L78 66 C94 66 99 52 90 46 C83 41 73 47 77 55 C80 60 87 58 85 53";
+// Fine round frames in champagne gold, lenses of lightly smoked glass with a
+// hairline reflection, and the year worked into the glasses themselves:
+// "20" in the left lens, "27" in the right one, in thin gold lettering.
+export function Glasses2027() {
+  const lens = (cx: number, txt: string) => (
+    <g>
+      <circle cx={cx} cy="46" r="15" fill="rgba(8,20,42,0.5)" />
+      <path
+        d={`M${cx - 10.5} ${46 - 6} A12 12 0 0 1 ${cx - 3} ${46 - 11.2}`}
+        fill="none"
+        stroke="rgba(255,255,255,0.55)"
+        strokeWidth="0.7"
+        strokeLinecap="round"
+      />
+      <text
+        x={cx}
+        y="50.6"
+        textAnchor="middle"
+        fontFamily="Didot, 'Bodoni MT', 'Playfair Display', Georgia, serif"
+        fontWeight="400"
+        fontSize="13.5"
+        letterSpacing="0.6"
+        fill="url(#ny-glasses-gold)"
+      >
+        {txt}
+      </text>
+      <circle cx={cx} cy="46" r="15" fill="none" stroke="url(#ny-glasses-gold)" strokeWidth="1.3" />
+    </g>
+  );
   return (
     <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-      <g transform="translate(52 80) scale(1.15 -1.15) translate(-52 -66)" fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <path d={d} stroke={OUTLINE} strokeWidth="10" />
-        <path d={d} stroke="#ffe600" strokeWidth="6.5" />
-        <path d={d} stroke="#ffb300" strokeWidth="6.5" strokeDasharray="3 7" />
-        <path d="M52 66 L58 66" stroke={OUTLINE} strokeWidth="10" />
-        <path d="M52 66 L58 66" stroke="#ffb300" strokeWidth="6.5" />
+      <defs>
+        <linearGradient id="ny-glasses-gold" x1="0" y1="0" x2="1" y2="1">
+          <GoldStops />
+        </linearGradient>
+      </defs>
+      <g fill="none" stroke="url(#ny-glasses-gold)" strokeLinecap="round">
+        <path d="M46 43.5 Q50 40 54 43.5" strokeWidth="1.2" />
+        <path d="M16 43 L8 40.5 M84 43 L92 40.5" strokeWidth="1" />
       </g>
+      {lens(31, "20")}
+      {lens(69, "27")}
+    </svg>
+  );
+}
+
+// A small gold-foil party blower held at the mouth: a slim mouthpiece and a
+// fine, slightly corrugated foil tube that curves gently out, ending in a tiny
+// curl. Static - it is never "blown".
+export function PartyBlower() {
+  return (
+    <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+      <defs>
+        <linearGradient id="ny-blower-foil" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#f8ecc9" />
+          <stop offset="0.4" stopColor="#c9a45f" />
+          <stop offset="0.7" stopColor="#8f6e33" />
+          <stop offset="1" stopColor="#e9d196" />
+        </linearGradient>
+      </defs>
+      <rect x="48.5" y="66.2" width="8" height="3.4" rx="1.4" fill="url(#ny-blower-foil)" />
+      <path
+        d="M56 66.8 C66 66.3 76 63.6 86 61.6 L86.6 66.4 C76 68.4 66 70 56 69.6 Z"
+        fill="url(#ny-blower-foil)"
+      />
+      <path d="M57 67.5 C67 67 77 64.6 85 63" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="0.5" strokeLinecap="round" />
+      <path
+        d="M62 66.6 L62 69.8 M67.5 66.2 L67.5 69.5 M73 65.4 L73 68.8 M78.5 64.4 L78.5 67.9"
+        stroke="#7a5c28"
+        strokeWidth="0.35"
+        opacity="0.5"
+        fill="none"
+      />
+      <path d="M86 61.6 C90.4 60.6 92.6 63.4 90 65.2" fill="none" stroke="url(#ny-blower-foil)" strokeWidth="1" strokeLinecap="round" />
     </svg>
   );
 }
