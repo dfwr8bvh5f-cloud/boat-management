@@ -213,7 +213,7 @@ const OUTLINE = "#19365c";
 // Party glasses in the style of the 3D-printed "2027" glasses: two round
 // frames, with the year standing on top of them - "20" rising out of the left
 // ring and "27" out of the right - and a small star on the bridge. Gold
-// frames, silver serif digits with a navy outline so they read on the logo.
+// frames and gold serif digits with a thin navy outline so they read on the logo.
 export function Glasses2027() {
   const ring = (cx: number) => (
     <g>
@@ -229,9 +229,9 @@ export function Glasses2027() {
       fontFamily="Georgia, 'Times New Roman', serif"
       fontWeight="900"
       fontSize="40"
-      fill="#f1f4f9"
+      fill="#ffc83a"
       stroke={OUTLINE}
-      strokeWidth="5"
+      strokeWidth="2.5"
       paintOrder="stroke"
       strokeLinejoin="round"
     >
