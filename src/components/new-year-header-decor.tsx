@@ -23,7 +23,7 @@ const COLORS = [
 const ZONES = 6; // the bar is cut into zones so bursts cover its whole width
 const DRAG = 0.95; // 1/s: sparks open out gradually, then drift
 const GRAVITY = 13; // px/s^2, gentle
-const MAX_ACTIVE = 2; // fireworks in the air at once (rocket climbing or burst still bright)
+const MAX_ACTIVE = 3; // fireworks in the air at once (rocket climbing or burst still bright)
 const ACTIVE_BURST_MS = 3200; // a burst counts as "active" for this long after it opens
 
 type Spark = {
@@ -151,12 +151,12 @@ export function NewYearFireworks() {
       last = now;
       if (!visible) return;
 
-      // Up to two fireworks at once, but never launched together: a new rocket
+      // Up to three fireworks at once, but never launched together: a new rocket
       // leaves after a pause, so each one starts a little after the other.
       const active = fireworks.filter((f) => f.rocket || (f.burstAt > 0 && now - f.burstAt < ACTIVE_BURST_MS)).length;
       if (active < MAX_ACTIVE && now >= nextLaunch) {
         launch();
-        nextLaunch = now + rand(1300, 2100);
+        nextLaunch = now + rand(900, 1500);
       }
 
       ctx.clearRect(0, 0, width, height);
